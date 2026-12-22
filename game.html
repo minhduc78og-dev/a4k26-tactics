@@ -10,7 +10,7 @@
   <title>A4K26 Tactics — Auto-Battler</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=tft5" />
+  <link rel="stylesheet" href="style.css?v=tft6" />
 </head>
 <body>
   <!-- MAIN MENU / LOBBY OVERLAY -->
@@ -340,7 +340,7 @@
             if (screen.orientation && screen.orientation.lock) {
               await screen.orientation.lock('landscape').catch(() => {});
             }
-            fsBtn.textContent = '🗗';
+            fsBtn.textContent = '↙';
           } else {
             await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
             fsBtn.textContent = '⛶';
@@ -356,14 +356,26 @@
       const hud = document.getElementById('bottom-hud');
       const toggleBtn = document.getElementById('btn-toggle-shop');
       if (!hud || !toggleBtn) return;
-      // On mobile landscape, start with shop collapsed so the board is HUGE!
-      if (window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches) {
-        hud.classList.add('shop-closed');
-        toggleBtn.textContent = '🛒 Mở Shop';
+      function isMobileLand() {
+        const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+        const land = window.innerWidth > window.innerHeight;
+        return land && (window.innerHeight <= 680 || (touch && window.innerHeight <= 820));
       }
+      function syncMobileClass() {
+        const on = isMobileLand();
+        document.body.classList.toggle('is-mobile-land', on);
+        if (on && !hud.dataset.autoClosedOnce) {
+          hud.dataset.autoClosedOnce = '1';
+          hud.classList.add('shop-closed');
+          toggleBtn.textContent = '🛒 Mở Shop';
+        }
+      }
+      syncMobileClass();
+      window.addEventListener('resize', syncMobileClass);
+      window.addEventListener('orientationchange', () => setTimeout(syncMobileClass, 150));
       // Tap dimmed dark backdrop to close shop overlay (like TFT Mobile)
       hud.addEventListener('click', (e) => {
-        if (e.target === hud && !hud.classList.contains('shop-closed') && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches) {
+        if (e.target === hud && !hud.classList.contains('shop-closed') && document.body.classList.contains('is-mobile-land')) {
           hud.classList.add('shop-closed');
           toggleBtn.textContent = '🛒 Mở Shop';
         }
