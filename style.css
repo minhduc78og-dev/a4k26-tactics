@@ -2715,3 +2715,67 @@ body {
     border: 1.5px solid #94a3b8 !important;
   }
 }
+
+/* TFT8 POLISH: NO BLUR, SHARP BENCH + SIDE-BY-SIDE ROLL & HIDE + LOCK UNDER SHOP */
+@media (orientation: landscape) and (max-height: 680px) {
+  #bottom-hud:not(.shop-closed) {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: none !important;
+  }
+  #bottom-hud:not(.shop-closed) #shop-cards,
+  #bottom-hud:not(.shop-closed) .level-controls,
+  #bottom-hud:not(.shop-closed) .shop-actions-col,
+  #bottom-hud:not(.shop-closed) .lock-btn,
+  #bottom-hud:not(.shop-closed) .roll-icon-btn,
+  #bottom-hud:not(.shop-closed) #btn-toggle-shop {
+    pointer-events: auto !important;
+  }
+  /* Side-by-side Refresh (Gold Circle) + Hide Shop at bottom-right */
+  #bottom-hud:not(.shop-closed) .shop-actions-col {
+    position: fixed !important;
+    right: 12px !important;
+    bottom: 8px !important;
+    display: flex !important;
+    flex-direction: row-reverse !important;
+    align-items: center !important;
+    gap: 8px !important;
+    height: auto !important;
+    width: auto !important;
+  }
+  #bottom-hud:not(.shop-closed) .reroll-lock-row {
+    display: contents !important;
+  }
+  /* Lock pill tucked neatly right under the right edge of the 5 shop cards */
+  #bottom-hud:not(.shop-closed) .lock-btn {
+    position: fixed !important;
+    top: 184px !important;
+    right: 10vw !important;
+    width: auto !important;
+    height: 28px !important;
+    padding: 3px 12px !important;
+    border-radius: 999px !important;
+    font-size: 10.5px !important;
+    background: rgba(15, 23, 42, 0.94) !important;
+    border: 1.5px solid #fbbf24 !important;
+    color: #fef08a !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65) !important;
+    z-index: 128 !important;
+  }
+  #bottom-hud:not(.shop-closed) .roll-icon-btn {
+    width: 66px !important;
+    height: 66px !important;
+  }
+  #bottom-hud:not(.shop-closed) #btn-toggle-shop {
+    width: auto !important;
+    height: 44px !important;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    background: rgba(15, 23, 42, 0.92) !important;
+    border: 2px solid #94a3b8 !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7) !important;
+  }
+}
