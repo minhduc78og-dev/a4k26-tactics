@@ -242,11 +242,6 @@
     </div>
   </div>
 
-  <!-- QUICK SELL BAR (TFT-STYLE, ONE-TAP SELL FOR SELECTED UNIT) -->
-  <button id="quick-sell-btn" class="quick-sell-btn hidden" type="button">
-    🗑️ Bán Tướng (+1🪙)
-  </button>
-
   <!-- LIVE TOAST FEED (STAR-UP / LEVEL-UP) -->
   <div id="toast-feed" class="toast-feed"></div>
 
@@ -363,7 +358,6 @@
     document.getElementById('btn-close-insp')?.addEventListener('click', (e) => {
       e.stopPropagation();
       document.getElementById('inspector-card')?.classList.add('hidden');
-      document.getElementById('quick-sell-btn')?.classList.add('hidden');
     });
   </script>
   <script>
@@ -401,7 +395,6 @@
     document.getElementById('btn-close-insp')?.addEventListener('click', (e) => {
       e.stopPropagation();
       document.getElementById('inspector-card')?.classList.add('hidden');
-      document.getElementById('quick-sell-btn')?.classList.add('hidden');
     });
   </script>
 </body>
