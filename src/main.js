@@ -2884,6 +2884,8 @@ document.getElementById('btn-mode-friends').onclick = () => {
   state.onlineMembers = [{ peerId: 'host', name: state.playerName, avatar: state.playerAvatar, isHost: true }];
   document.getElementById('menu-home-view').classList.add('hidden');
   document.getElementById('menu-lobby-view').classList.remove('hidden');
+  const startBtn = document.getElementById('btn-start-lobby');
+  if (startBtn) { startBtn.disabled = false; startBtn.textContent = '🚀 Bắt Đầu Trận'; }
   renderCustomLobby();
   if (typeof NetSync !== 'undefined') NetSync.hostRoom(state.roomCode, { name: state.playerName, avatar: state.playerAvatar }, state.fillBots);
 };
@@ -2899,11 +2901,16 @@ document.getElementById('btn-join-room').onclick = () => {
   state.roomCode = code;
   const nameVal = document.getElementById('player-name-input').value.trim();
   state.playerName = nameVal || 'Khách';
+  const startBtn = document.getElementById('btn-start-lobby');
+  if (startBtn) { startBtn.disabled = true; startBtn.textContent = '⏳ Đợi chủ phòng bắt đầu...'; }
   if (typeof NetSync !== 'undefined') {
     NetSync.joinRoom(code, { name: state.playerName, avatar: state.playerAvatar });
   }
 };
 document.getElementById('btn-start-lobby').onclick = () => {
+  if (typeof NetSync !== 'undefined' && NetSync.isConnected() && !NetSync.isHost()) {
+    return pushToast('Chỉ chủ phòng mới bấm Bắt Đầu được!', 'star');
+  }
   const myId = typeof NetSync !== 'undefined' ? NetSync.getMyPeerId() : 'local';
   const members = state.onlineMembers.length > 0
     ? state.onlineMembers.map((m, i) => ({ ...m, isMe: (m.peerId === myId || m.id === myId || i === 0) }))

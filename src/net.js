@@ -92,11 +92,11 @@ const NetSync = (() => {
       }
     });
 
-    // Game start signal for guests
+    // Game start signal for guests (no client clock comparison so clock skew never blocks!)
     if (!isHost) {
       ref.child('gameStart').on('value', (snap) => {
         const gs = snap.val();
-        if (gs && gs.ts >= joinTs - 1500 && !gameStartedHandled) {
+        if (gs && !gameStartedHandled) {
           gameStartedHandled = true;
           if (cbs.onGameStart) cbs.onGameStart(gs.members || [], gs.fillBots);
         }
