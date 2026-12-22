@@ -201,16 +201,12 @@ function initGame(customMembers = null) {
   refreshAllBotBoards();
   pickNextOpponent();
 
-  // Random starter champion: mostly 1-gold (85%) or 2-gold (15%), mostly 1★ (85%) or rare 2★ (15%)!
-  const starterCost = Math.random() < 0.85 ? 1 : 2;
+  // Random starter champion: 1★ only (either 1-gold or 2-gold — never 2★!)
+  const starterCost = Math.random() < 0.7 ? 1 : 2;
   const starterPool = CHAMPIONS.filter(c => c.cost === starterCost && !c.unlockable);
   const starterDef = starterPool[Math.floor(Math.random() * starterPool.length)] || CHAMPIONS[0];
-  const starterStars = Math.random() < 0.15 ? 2 : 1;
-  const starter = { uid: 'u' + uidCounter++, defId: starterDef.id, stars: starterStars, row: 4, col: 3, items: [] };
+  const starter = { uid: 'u' + uidCounter++, defId: starterDef.id, stars: 1, row: 4, col: 3, items: [] };
   state.board.push(starter);
-  if (starterStars === 2) {
-    pushToast(`🎉 May mắn! Khởi đầu tặng ${starterDef.short} 2★ miễn phí!`, 'star');
-  }
 
   rollShop(true);
   document.getElementById('end-modal').classList.add('hidden');
@@ -836,6 +832,7 @@ function finishCombat(winner) {
     : 1;
   if (aliveHumans > 1 && typeof NetSync !== 'undefined') {
     state.phase = 'waiting_round';
+    state.waitRoundTimer = 10; // Safety timeout so game NEVER freezes forever!
     const doneRound = state.round;
     NetSync.broadcast({ type: 'round_ready', round: doneRound });
     pushToast('⏳ Đã đánh xong! Đang đợi nhà khác...', 'level');
@@ -1302,7 +1299,8 @@ function updateClockUI() {
     if (ringEl) ringEl.style.strokeDashoffset = (94.25 * (1 - pct)).toFixed(2);
     if (handEl) handEl.style.transform = `rotate(${(1 - pct) * 360}deg)`;
   } else if (state.phase === 'waiting_round') {
-    textEl.textContent = '⏳ ĐỢI NHÀ KHÁC...';
+    const sec = Math.max(0, Math.ceil(state.waitRoundTimer || 0));
+    textEl.textContent = `⏳ ĐỢI • ${sec}s`;
     phaseEl.classList.remove('combat');
     phaseEl.classList.add('urgent');
     if (ringEl) ringEl.style.strokeDashoffset = '0';
@@ -2724,11 +2722,18 @@ function gameLoop(ts) {
       finishCombat(state.combat.winner);
     }
   } else if (state.phase === 'waiting_round') {
+    state.waitRoundTimer = (state.waitRoundTimer ?? 10) - dt;
     updateClockUI();
     for (const u of state.board) {
       const def = CHAMPIONS.find(c => c.id === u.defId);
       const { x, y } = hexToPixel(u.row, u.col);
       drawUnit(x, y, def, u.stars, 'player', 1, def.startMana / def.maxMana, 0, 1, false, false, u.items || []);
+    }
+    if (state.waitRoundTimer <= 0) {
+      state.phase = 'post_combat';
+      state.postCombatTimer = 5;
+      syncPhaseOnline('post_combat', 5);
+      renderAll();
     }
   } else if (state.phase === 'post_combat') {
     state.postCombatTimer -= dt;
@@ -3021,6 +3026,10 @@ if (typeof NetSync !== 'undefined') {
       } else if (ps.phase === 'combat' && state.phase === 'prep') {
         state.round = ps.round;
         startCombat();
+      } else if (ps.phase === 'post_combat' && state.phase === 'waiting_round' && state.round === ps.round) {
+        state.phase = 'post_combat';
+        state.postCombatTimer = ps.timer || 5;
+        renderAll();
       }
     },
     onRemoteToast: (text, kind) => pushToast(text, kind)
