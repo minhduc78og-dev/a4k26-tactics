@@ -102,6 +102,11 @@ const NetSync = (() => {
           if (cbs.onGameStart) cbs.onGameStart(gs.members || [], gs.fillBots);
         }
       });
+      // Host-authoritative round & phase clock sync!
+      ref.child('phaseSync').on('value', (snap) => {
+        const ps = snap.val();
+        if (ps && cbs.onPhaseSync) cbs.onPhaseSync(ps);
+      });
     }
   }
 
@@ -197,6 +202,16 @@ const NetSync = (() => {
     }).catch(() => {});
   }
 
+  function syncPhase(phaseData) {
+    if (!connected || !roomRef || !isHost || !phaseData) return;
+    roomRef.child('phaseSync').set({
+      round: phaseData.round,
+      phase: phaseData.phase,
+      timer: phaseData.timer,
+      ts: Date.now()
+    }).catch(() => {});
+  }
+
   function broadcast(msg) {
     if (!connected || !roomRef || !msg) return;
     if (msg.type === 'game_start' && isHost) {
@@ -284,6 +299,7 @@ const NetSync = (() => {
     joinRoom,
     setFillBots,
     updateProfile,
+    syncPhase,
     broadcast,
     listenRoundReady,
     recordGlobalResult,

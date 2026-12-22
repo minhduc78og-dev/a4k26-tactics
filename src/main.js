@@ -679,6 +679,8 @@ function startCombat() {
   const eTraits = isPve ? {} : computeTraits(enemyUnits, false);
   const eAugs = (!isPve && opp && opp.augments) ? opp.augments : [];
   state.combat = new CombatEngine(state.board, enemyUnits, pTraits, eTraits, state.gold, hexToPixel, state.augments, eAugs);
+  syncMyStateOnline();
+  syncPhaseOnline('combat', 60);
   renderAll();
 }
 
@@ -720,8 +722,11 @@ function finishCombat(winner) {
       state.gold += 1;
       AudioSFX.coin();
       if (opp && !state.isFightingGhost) {
-        const oppDmg = Math.min(16, 4 + Math.floor(state.round / 4));
-        opp.hp = Math.max(0, opp.hp - oppDmg);
+        const isOnlineHuman = !opp.isBot && typeof NetSync !== 'undefined' && NetSync.isConnected();
+        if (!isOnlineHuman) {
+          const oppDmg = Math.min(16, 4 + Math.floor(state.round / 4));
+          opp.hp = Math.max(0, opp.hp - oppDmg);
+        }
         opp.matchStatus = 'loss';
       }
     }
@@ -734,9 +739,12 @@ function finishCombat(winner) {
     state.hp = Math.max(0, state.hp - dmg);
     state.lobby[0].hp = state.hp;
     if (!isPve && opp && !state.isFightingGhost) {
+      const isOnlineHuman = !opp.isBot && typeof NetSync !== 'undefined' && NetSync.isConnected();
       if (winner === 'draw_loss') {
-        const drawDmg = Math.min(12, 2 + Math.floor(state.round / 5));
-        opp.hp = Math.max(0, opp.hp - drawDmg);
+        if (!isOnlineHuman) {
+          const drawDmg = Math.min(12, 2 + Math.floor(state.round / 5));
+          opp.hp = Math.max(0, opp.hp - drawDmg);
+        }
         opp.matchStatus = 'loss';
       } else {
         opp.matchStatus = 'win';
@@ -822,6 +830,7 @@ function finishCombat(winner) {
   state.phase = 'post_combat';
   state.postCombatTimer = 5;
   state.lastWinner = winner;
+  syncPhaseOnline('post_combat', 5);
   renderAll();
 }
 
@@ -849,6 +858,8 @@ function advanceToNextRound() {
   state.lobby.forEach(p => { p.matchStatus = null; });
   refreshAllBotBoards();
   pickNextOpponent();
+  syncMyStateOnline();
+  syncPhaseOnline('prep', 30);
   if (state.shopLocked) {
     state.shopLocked = false;
   } else {
@@ -2806,6 +2817,11 @@ function announceEvent(text, kind) {
   }
 }
 
+function syncPhaseOnline(phase, timer) {
+  if (typeof NetSync === 'undefined' || !NetSync.isConnected() || !NetSync.isHost()) return;
+  NetSync.syncPhase({ round: state.round, phase, timer });
+}
+
 function syncMyStateOnline() {
   if (typeof NetSync === 'undefined' || !NetSync.isConnected()) return;
   NetSync.broadcast({
@@ -2945,6 +2961,21 @@ if (typeof NetSync !== 'undefined') {
       const myId = NetSync.getMyPeerId();
       const mapped = members.map(m => ({ ...m, isMe: (m.peerId === myId || m.id === myId) }));
       enterGameFromMenu(mapped);
+    },
+    onPhaseSync: (ps) => {
+      if (!ps || state.phase === 'ended') return;
+      if (ps.phase === 'prep' && (state.round !== ps.round || state.phase !== 'prep')) {
+        if (state.round < ps.round) {
+          advanceToNextRound();
+        }
+        state.round = ps.round;
+        state.phase = 'prep';
+        state.prepTimer = ps.timer || 30;
+        renderAll();
+      } else if (ps.phase === 'combat' && state.phase === 'prep') {
+        state.round = ps.round;
+        startCombat();
+      }
     },
     onRemoteToast: (text, kind) => pushToast(text, kind)
   });
