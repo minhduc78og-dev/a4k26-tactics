@@ -143,7 +143,7 @@ function initGame(customMembers = null) {
   state.lastWinner = null;
   state.top4Shown = false;
   state.hp = 100;
-  state.gold = 10;
+  state.gold = 8;
   state.level = 2;
   state.xp = 0;
   state.bonusSlots = 0;
@@ -326,7 +326,7 @@ function rollShop(free = false) {
       }
     }
   }
-  const odds = SHOP_ODDS[state.level] || SHOP_ODDS[8];
+  const odds = SHOP_ODDS[state.level] || SHOP_ODDS[10];
   state.shop = [];
   for (let i = 0; i < 5; i++) {
     const cost = pickCostByOdds(odds);
@@ -349,11 +349,11 @@ function pickCostByOdds(odds) {
 }
 
 function buyXp() {
-  if (state.phase === 'ended' || state.gold < 4 || state.level >= 8) return;
+  if (state.phase === 'ended' || state.gold < 4 || state.level >= 10) return;
   state.gold -= 4;
   state.xp += 4;
   AudioSFX.buy();
-  while (state.level < 8 && state.xp >= XP_TO_LEVEL[state.level]) {
+  while (state.level < 10 && state.xp >= XP_TO_LEVEL[state.level]) {
     state.xp -= XP_TO_LEVEL[state.level];
     state.level++;
     AudioSFX.levelUp();
@@ -530,7 +530,7 @@ function refreshAllBotBoards() {
   const itemKeys = Object.keys(ITEMS).filter(k => !ITEMS[k].isRemover);
   state.lobby.forEach((p, idx) => {
     if (p.isBot && p.hp > 0) {
-      const targetLv = state.round === 1 ? 2 : Math.min(8, Math.max(3, Math.floor(state.round / 3) + 3));
+      const targetLv = state.round === 1 ? 2 : Math.min(10, Math.max(3, Math.floor(state.round / 3) + 3));
       if (targetLv > (p.level || 2)) {
         p.level = targetLv;
         if (state.round > 1) pushToast(`⬆️ ${p.name} đã lên Cấp ${p.level}!`, 'level');
@@ -679,14 +679,15 @@ function finishCombat(winner) {
           }
         }
       }
-      state.gold += 2;
+      state.gold += 1;
       AudioSFX.coin();
     } else {
       state.streak = state.streak >= 0 ? state.streak + 1 : 1;
       state.gold += 1;
       AudioSFX.coin();
       if (opp && !state.isFightingGhost) {
-        opp.hp = Math.max(0, opp.hp - (6 + state.round));
+        const oppDmg = Math.min(16, 4 + Math.floor(state.round / 4));
+        opp.hp = Math.max(0, opp.hp - oppDmg);
         opp.matchStatus = 'loss';
       }
     }
@@ -695,12 +696,13 @@ function finishCombat(winner) {
     state.lobby[0].matchStatus = 'loss';
     if (!isPve) state.streak = state.streak <= 0 ? state.streak - 1 : -1;
     const survivors = state.combat.entities.filter(e => e.alive && e.team === 'enemy').length;
-    const dmg = 4 + survivors * 3 + Math.floor(state.round / 2);
+    const dmg = Math.min(18, Math.round(2 + survivors * 1.5 + Math.floor(state.round / 5)));
     state.hp = Math.max(0, state.hp - dmg);
     state.lobby[0].hp = state.hp;
     if (!isPve && opp && !state.isFightingGhost) {
       if (winner === 'draw_loss') {
-        opp.hp = Math.max(0, opp.hp - (4 + Math.floor(state.round / 2)));
+        const drawDmg = Math.min(12, 2 + Math.floor(state.round / 5));
+        opp.hp = Math.max(0, opp.hp - drawDmg);
         opp.matchStatus = 'loss';
       } else {
         opp.matchStatus = 'win';
@@ -793,12 +795,12 @@ function advanceToNextRound() {
   const pTraits = computeTraits(state.board, true);
   const interest = Math.min(5, Math.floor(state.gold / 10));
   const streakBonus = Math.abs(state.streak) >= 4 ? 2 : Math.abs(state.streak) >= 2 ? 1 : 0;
-  const doanhNhanBonus = pTraits.doanh_nhan >= 4 ? 5 : pTraits.doanh_nhan >= 2 ? 2 : 0;
-  state.gold += 5 + interest + streakBonus + doanhNhanBonus;
+  const doanhNhanBonus = pTraits.doanh_nhan >= 4 ? 3 : pTraits.doanh_nhan >= 2 ? 1 : 0;
+  state.gold += 4 + interest + streakBonus + doanhNhanBonus;
 
-  if (state.level < 8) {
+  if (state.level < 10) {
     state.xp += 2;
-    while (state.level < 8 && state.xp >= XP_TO_LEVEL[state.level]) {
+    while (state.level < 10 && state.xp >= XP_TO_LEVEL[state.level]) {
       state.xp -= XP_TO_LEVEL[state.level];
       state.level++;
       if (state.lobby[0]) state.lobby[0].level = state.level;
@@ -1324,10 +1326,10 @@ function renderAll() {
   }
   document.getElementById('player-level').textContent = state.level;
   const needXp = XP_TO_LEVEL[state.level];
-  document.getElementById('xp-text').textContent = state.level >= 8 ? 'MAX' : `${state.xp} / ${needXp} XP`;
-  document.getElementById('xp-bar').style.width = state.level >= 8 ? '100%' : `${(state.xp / needXp) * 100}%`;
+  document.getElementById('xp-text').textContent = state.level >= 10 ? 'MAX' : `${state.xp} / ${needXp} XP`;
+  document.getElementById('xp-bar').style.width = state.level >= 10 ? '100%' : `${(state.xp / needXp) * 100}%`;
 
-  const odds = SHOP_ODDS[state.level] || SHOP_ODDS[8];
+  const odds = SHOP_ODDS[state.level] || SHOP_ODDS[10];
   document.getElementById('odds-display').textContent = odds.map((o, i) => o > 0 ? `${i + 1}g ${o}%` : null).filter(Boolean).join(' | ');
   const topOddsBar = document.getElementById('top-odds-bar');
   if (topOddsBar) {
@@ -1346,7 +1348,7 @@ function renderAll() {
     skipBtn.classList.toggle('hidden', !(state.phase === 'prep' && isSolo));
   }
 
-  document.getElementById('btn-xp').disabled = state.phase === 'ended' || state.gold < 4 || state.level >= 8;
+  document.getElementById('btn-xp').disabled = state.phase === 'ended' || state.gold < 4 || state.level >= 10;
   document.getElementById('btn-roll').disabled = state.phase === 'ended' || state.gold < 2;
 
   const lockBtn = document.getElementById('btn-lock-shop');

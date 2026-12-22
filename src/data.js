@@ -21,8 +21,8 @@ const TRAITS = {
     milestones: [2, 4],
     desc: 'Thưởng thêm Vàng sau mỗi vòng. Tướng Doanh Nhân tăng Máu & Sát thương theo số Vàng bạn đang giữ.',
     effects: {
-      2: { bonusGold: 2, hpPerGold: 5, label: '+2 Vàng/vòng, +5 Máu mỗi 1 vàng' },
-      4: { bonusGold: 5, hpPerGold: 12, label: '+5 Vàng/vòng, +12 Máu & +1 AD mỗi 1 vàng' }
+      2: { bonusGold: 1, hpPerGold: 4, label: '+1 Vàng/vòng, +4 Máu mỗi 1 vàng' },
+      4: { bonusGold: 3, hpPerGold: 10, label: '+3 Vàng/vòng, +10 Máu & +1 AD mỗi 1 vàng' }
     }
   },
   gangster: {
@@ -778,7 +778,9 @@ const XP_TO_LEVEL = {
   5: 20,
   6: 36,
   7: 56,
-  8: 999
+  8: 68,
+  9: 84,
+  10: 999
 };
 
 const SHOP_ODDS = {
@@ -788,7 +790,9 @@ const SHOP_ODDS = {
   5: [40, 35, 20, 5, 0],
   6: [28, 35, 25, 11, 1],
   7: [18, 30, 32, 16, 4],
-  8: [12, 22, 32, 24, 10]
+  8: [12, 22, 32, 24, 10],
+  9: [10, 15, 25, 34, 16],
+  10: [5, 10, 20, 40, 25]
 };
 
 const BOT_NAMES = [
