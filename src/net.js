@@ -14,8 +14,9 @@ const NetSync = (() => {
   let db = null;
   let roomRef = null;
   let roomCode = '';
-  let myId = localStorage.getItem('a4k26_uid') || ('p_' + Math.random().toString(36).slice(2, 10));
-  localStorage.setItem('a4k26_uid', myId);
+  // Unique per browser tab/session so even 2 tabs on the same PC never overwrite each other!
+  let myId = sessionStorage.getItem('a4k26_tab_uid') || ('p_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36).slice(-4));
+  sessionStorage.setItem('a4k26_tab_uid', myId);
 
   let isHost = false;
   let connected = false;
@@ -184,6 +185,18 @@ const NetSync = (() => {
     }
   }
 
+  function updateProfile(profile) {
+    if (!connected || !roomRef || !profile) return;
+    roomRef.child('members/' + myId).update({
+      id: myId,
+      peerId: myId,
+      name: profile.name,
+      avatar: profile.avatar,
+      isHost: !!isHost,
+      lastSeen: Date.now()
+    }).catch(() => {});
+  }
+
   function broadcast(msg) {
     if (!connected || !roomRef || !msg) return;
     if (msg.type === 'game_start' && isHost) {
@@ -270,6 +283,7 @@ const NetSync = (() => {
     hostRoom,
     joinRoom,
     setFillBots,
+    updateProfile,
     broadcast,
     listenRoundReady,
     recordGlobalResult,

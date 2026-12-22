@@ -2917,6 +2917,15 @@ if (typeof NetSync !== 'undefined') {
 }
 
 document.getElementById('player-name-input').value = state.playerName;
+document.getElementById('player-name-input').addEventListener('input', (e) => {
+  const val = e.target.value.trim();
+  if (!val) return;
+  state.playerName = val;
+  localStorage.setItem('squad_tactics_name', val);
+  if (typeof NetSync !== 'undefined' && NetSync.isConnected()) {
+    NetSync.updateProfile({ name: state.playerName, avatar: state.playerAvatar });
+  }
+});
 renderAvatarPicker();
 
 const urlRoom = new URLSearchParams(window.location.search).get('room');
