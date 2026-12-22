@@ -2232,13 +2232,13 @@ body {
   .icon-btn { width: 24px !important; height: 24px !important; font-size: 12px !important; }
   .skip-prep-btn { font-size: 9.5px !important; padding: 2px 7px !important; }
 
-  /* 3-COLUMN TFT ARENA */
+  /* 3-COLUMN TFT ARENA (COMPACT SIDE PANELS = HUGE BOARD!) */
   #arena {
     flex: 1 !important;
     display: grid !important;
-    grid-template-columns: 126px 1fr 134px !important;
-    gap: 5px !important;
-    padding: 3px 6px !important;
+    grid-template-columns: 104px 1fr 112px !important;
+    gap: 4px !important;
+    padding: 2px 4px !important;
     min-height: 0 !important;
     height: auto !important;
     overflow: hidden !important;
@@ -2254,16 +2254,16 @@ body {
     order: 0 !important;
     max-height: none !important;
     height: 100% !important;
-    padding: 4px !important;
-    gap: 4px !important;
+    padding: 3px !important;
+    gap: 3px !important;
     overflow-y: auto !important;
   }
-  .left-tab { font-size: 9.5px !important; padding: 4px 2px !important; }
-  .trait-row { padding: 4px 5px !important; font-size: 9.5px !important; }
-  .trait-tooltip { font-size: 8.5px !important; }
-  .lobby-row { padding: 3px 5px !important; font-size: 9.5px !important; }
+  .left-tab { font-size: 9px !important; padding: 3px 2px !important; }
+  .trait-row { padding: 3px 4px !important; font-size: 9px !important; }
+  .trait-tooltip { display: none !important; }
+  .lobby-row { padding: 2px 4px !important; font-size: 9px !important; }
 
-  .board-top-bar { padding: 1px 4px !important; font-size: 10px !important; }
+  .board-top-bar { padding: 1px 4px !important; font-size: 9.5px !important; }
   #game-canvas {
     flex: 1 1 auto !important;
     min-height: 0 !important;
@@ -2271,6 +2271,7 @@ body {
     max-width: 100% !important;
     max-height: 100% !important;
     margin: 0 auto !important;
+    aspect-ratio: 960 / 520;
     object-fit: contain;
   }
   #bench-panel {
@@ -2283,23 +2284,62 @@ body {
     overflow: hidden !important;
   }
   .bench-slot {
-    height: 36px !important;
+    height: 34px !important;
     min-width: 0 !important;
   }
 
-  /* COMPACT SINGLE-ROW BOTTOM SHOP LIKE TFT MOBILE */
+  /* COMPACT SINGLE-ROW BOTTOM SHOP (EXACT CLASS NAMES!) */
   #bottom-hud {
     position: relative !important;
-    height: 68px !important;
-    min-height: 68px;
+    height: 64px !important;
+    min-height: 64px;
     display: grid !important;
-    grid-template-columns: 98px 1fr 112px !important;
-    gap: 5px !important;
-    padding: 4px 6px !important;
+    grid-template-columns: 94px 1fr 122px !important;
+    gap: 4px !important;
+    padding: 3px 5px !important;
+    align-items: center !important;
     flex-shrink: 0;
+    overflow: hidden !important;
   }
-  .level-panel { padding: 2px 4px !important; gap: 2px !important; font-size: 9.5px !important; }
-  #btn-xp { font-size: 9.5px !important; padding: 3px 5px !important; }
+  #bottom-hud.shop-closed {
+    height: 34px !important;
+    min-height: 34px !important;
+    grid-template-columns: 1fr auto !important;
+  }
+  #bottom-hud.shop-closed #shop-cards,
+  #bottom-hud.shop-closed #shop-reroll-lock {
+    display: none !important;
+  }
+  #bottom-hud.shop-closed .level-controls {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  #bottom-hud.shop-closed .xp-bar-bg {
+    width: 80px !important;
+  }
+  #bottom-hud.shop-closed #btn-xp {
+    width: auto !important;
+    padding: 3px 8px !important;
+  }
+  .level-controls {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+  }
+  .level-header {
+    font-size: 9.5px !important;
+    display: flex;
+    justify-content: space-between;
+  }
+  .xp-bar-bg { height: 5px !important; }
+  #btn-xp {
+    font-size: 9.5px !important;
+    padding: 4px 4px !important;
+    gap: 4px !important;
+  }
   #odds-display { display: none !important; }
   .shop-cards {
     display: grid !important;
@@ -2307,23 +2347,129 @@ body {
     gap: 4px !important;
     overflow: hidden !important;
     padding-bottom: 0 !important;
+    height: 56px !important;
   }
   .shop-card {
     min-width: 0 !important;
     flex: initial !important;
-    height: 58px !important;
-    padding: 2px 4px !important;
+    height: 56px !important;
+    padding: 2px 3px !important;
   }
   .shop-card .card-traits, .shop-card .card-role { display: none !important; }
-  .shop-card .card-name { font-size: 9.5px !important; }
-  .shop-card .card-cost { font-size: 9.5px !important; }
-  .shop-actions, .bottom-actions {
+  .shop-card .card-name { font-size: 9px !important; }
+  .shop-card .card-cost { font-size: 9px !important; }
+  .shop-actions-col {
+    display: flex !important;
     flex-direction: column !important;
     gap: 3px !important;
-    flex-wrap: nowrap !important;
+    height: 56px !important;
+    justify-content: center !important;
   }
-  .roll-btn, .lock-btn, .toggle-shop-btn {
-    font-size: 10px !important;
+  .reroll-lock-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 3px !important;
+  }
+  .roll-icon-btn, .lock-btn {
+    padding: 3px 2px !important;
+    font-size: 9px !important;
+    flex-direction: row !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    height: 26px !important;
+  }
+  #btn-toggle-shop {
+    font-size: 9.5px !important;
     padding: 3px 6px !important;
+    height: 26px !important;
+    width: 100% !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+}
+
+/* TRUE TFT MOBILE: SHOP OVERLAY IN THE MIDDLE WITH DIMMED TOP/BOTTOM! */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Shop OPEN -> centered modal overlay right across the middle! */
+  #bottom-hud:not(.shop-closed) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    background: rgba(2, 6, 23, 0.78) !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
+    z-index: 120 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    padding: 12px 16px !important;
+    border: none !important;
+  }
+  #bottom-hud:not(.shop-closed) .level-controls {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    background: rgba(15, 23, 42, 0.94) !important;
+    border: 1.5px solid rgba(96, 165, 250, 0.45) !important;
+    border-radius: 12px !important;
+    padding: 6px 14px !important;
+  }
+  #bottom-hud:not(.shop-closed) .xp-bar-bg {
+    width: 90px !important;
+  }
+  #bottom-hud:not(.shop-closed) #btn-xp {
+    width: auto !important;
+    padding: 5px 12px !important;
+    font-size: 11.5px !important;
+  }
+  #bottom-hud:not(.shop-closed) #odds-display {
+    display: block !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+  #bottom-hud:not(.shop-closed) #shop-cards {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 780px !important;
+    height: 158px !important;
+  }
+  #bottom-hud:not(.shop-closed) .shop-card {
+    height: 158px !important;
+    padding: 5px 6px !important;
+    border-width: 2px !important;
+  }
+  #bottom-hud:not(.shop-closed) .shop-card .card-name {
+    font-size: 12px !important;
+  }
+  #bottom-hud:not(.shop-closed) .shop-card .card-cost {
+    font-size: 11.5px !important;
+  }
+  #bottom-hud:not(.shop-closed) .shop-card .card-traits {
+    display: flex !important;
+    font-size: 9px !important;
+  }
+  #bottom-hud:not(.shop-closed) .shop-actions-col {
+    flex-direction: row !important;
+    align-items: center !important;
+    height: auto !important;
+    gap: 10px !important;
+  }
+  #bottom-hud:not(.shop-closed) .reroll-lock-row {
+    display: flex !important;
+    gap: 8px !important;
+  }
+  #bottom-hud:not(.shop-closed) .roll-icon-btn,
+  #bottom-hud:not(.shop-closed) .lock-btn,
+  #bottom-hud:not(.shop-closed) #btn-toggle-shop {
+    height: 36px !important;
+    padding: 6px 16px !important;
+    font-size: 12px !important;
+    width: auto !important;
   }
 }
