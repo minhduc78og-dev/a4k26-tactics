@@ -10,7 +10,7 @@
   <title>A4K26 Tactics — Auto-Battler</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=tft8" />
+  <link rel="stylesheet" href="style.css?v=tft9" />
 </head>
 <body>
   <!-- MAIN MENU / LOBBY OVERLAY -->
@@ -180,7 +180,10 @@
         <div id="inspector-card" class="inspector-card hidden">
           <div class="inspector-header">
             <span id="insp-name">Tên Tướng</span>
-            <span id="insp-cost" class="cost-pill">1🪙</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <span id="insp-cost" class="cost-pill">1🪙</span>
+              <button id="btn-close-insp" type="button" class="insp-close-btn" title="Đóng">✕</button>
+            </div>
           </div>
           <div id="insp-pos" class="insp-pos"></div>
           <div id="insp-traits" class="insp-traits"></div>
@@ -352,6 +355,12 @@
     })();
   </script>
   <script>
+    document.getElementById('btn-close-insp')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('inspector-card')?.classList.add('hidden');
+    });
+  </script>
+  <script>
     (function () {
       const hud = document.getElementById('bottom-hud');
       const toggleBtn = document.getElementById('btn-toggle-shop');
@@ -381,6 +390,12 @@
         }
       });
     })();
+  </script>
+  <script>
+    document.getElementById('btn-close-insp')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('inspector-card')?.classList.add('hidden');
+    });
   </script>
 </body>
 </html>
