@@ -208,6 +208,9 @@ function initGame(customMembers = null) {
   const starterStars = Math.random() < 0.15 ? 2 : 1;
   const starter = { uid: 'u' + uidCounter++, defId: starterDef.id, stars: starterStars, row: 4, col: 3, items: [] };
   state.board.push(starter);
+  if (starterStars === 2) {
+    pushToast(`🎉 May mắn! Khởi đầu tặng ${starterDef.short} 2★ miễn phí!`, 'star');
+  }
 
   rollShop(true);
   document.getElementById('end-modal').classList.add('hidden');
@@ -398,7 +401,25 @@ function countCopies(defId, stars) {
   return onBoard + onBench;
 }
 
+function dedupeUnits() {
+  const seen = new Set();
+  state.board = state.board.filter(u => {
+    if (!u || seen.has(u.uid)) return false;
+    seen.add(u.uid);
+    return true;
+  });
+  for (let i = 0; i < state.bench.length; i++) {
+    const u = state.bench[i];
+    if (u && seen.has(u.uid)) {
+      state.bench[i] = null;
+    } else if (u) {
+      seen.add(u.uid);
+    }
+  }
+}
+
 function checkAllStarUps() {
+  dedupeUnits();
   const allIds = new Set([
     ...state.board.map(u => u.defId),
     ...state.bench.filter(Boolean).map(u => u.defId)
@@ -407,11 +428,23 @@ function checkAllStarUps() {
 }
 
 function checkStarUp(defId) {
+  dedupeUnits();
   for (let s = 1; s <= 2; s++) {
     while (true) {
+      const seenUid = new Set();
       const matches = [];
-      state.board.forEach(u => { if (u.defId === defId && u.stars === s) matches.push({ zone: 'board', u }); });
-      state.bench.forEach((u, idx) => { if (u && u.defId === defId && u.stars === s) matches.push({ zone: 'bench', u, idx }); });
+      state.board.forEach(u => {
+        if (u && u.defId === defId && u.stars === s && !seenUid.has(u.uid)) {
+          seenUid.add(u.uid);
+          matches.push({ zone: 'board', u });
+        }
+      });
+      state.bench.forEach((u, idx) => {
+        if (u && u.defId === defId && u.stars === s && !seenUid.has(u.uid)) {
+          seenUid.add(u.uid);
+          matches.push({ zone: 'bench', u, idx });
+        }
+      });
       if (matches.length < 3) break;
 
       // Keep the first one (prefer board) and merge items!
@@ -428,6 +461,7 @@ function checkStarUp(defId) {
           state.board = state.board.filter(x => x.uid !== rem.u.uid);
         } else {
           state.bench[rem.idx] = null;
+          state.board = state.board.filter(x => x.uid !== rem.u.uid);
         }
       }
       AudioSFX.starUp();
