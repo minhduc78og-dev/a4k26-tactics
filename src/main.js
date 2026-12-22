@@ -500,7 +500,6 @@ function sellUnit(unit, zone, benchIdx) {
   }
   state.selected = null;
   document.getElementById('inspector-card').classList.add('hidden');
-  document.getElementById('quick-sell-btn')?.classList.add('hidden');
   AudioSFX.buy();
   renderAll();
 }
@@ -674,7 +673,9 @@ function startCombat() {
 
   const isPve = isPveRound(state.round);
   const opp = state.lobby[state.currentTargetIdx];
-  const enemyUnits = isPve ? generatePveMonsters() : ((opp && opp.board && opp.board.length) ? opp.board : generateEnemySquad());
+  const oppBoard = opp ? normalizeBoard(opp.board) : [];
+  // Only fall back to generateEnemySquad() if opponent is a bot or has genuinely 0 synced units
+  const enemyUnits = isPve ? generatePveMonsters() : (oppBoard.length > 0 ? oppBoard : generateEnemySquad());
   const pTraits = computeTraits(state.board, true);
   const eTraits = isPve ? {} : computeTraits(enemyUnits, false);
   const eAugs = (!isPve && opp && opp.augments) ? opp.augments : [];
@@ -788,6 +789,8 @@ function finishCombat(winner) {
       const botA = state.lobby[m.a];
       const botB = state.lobby[m.b];
       if (!botA || !botB || botA.hp <= 0 || botB.hp <= 0) return;
+      // NEVER simulate random outcomes or subtract HP from real online human players!
+      if (typeof NetSync !== 'undefined' && NetSync.isConnected() && (!botA.isBot || (!m.isGhost && !botB.isBot))) return;
 
       const aWins = Math.random() < 0.5;
       const chip = 5 + Math.floor(Math.random() * 7);
@@ -825,13 +828,32 @@ function finishCombat(winner) {
   }
   syncMyStateOnline();
 
-  // Enter 5-second post-combat phase before advancing to next prep round!
+  // Enter TFT lock-step wait barrier if playing online with multiple living human players!
   state.combat = null;
-  state.phase = 'post_combat';
-  state.postCombatTimer = 5;
   state.lastWinner = winner;
-  syncPhaseOnline('post_combat', 5);
-  renderAll();
+  const aliveHumans = (typeof NetSync !== 'undefined' && NetSync.isConnected())
+    ? state.lobby.filter(p => !p.isBot && p.hp > 0).length
+    : 1;
+  if (aliveHumans > 1 && typeof NetSync !== 'undefined') {
+    state.phase = 'waiting_round';
+    const doneRound = state.round;
+    NetSync.broadcast({ type: 'round_ready', round: doneRound });
+    pushToast('⏳ Đã đánh xong! Đang đợi nhà khác...', 'level');
+    NetSync.listenRoundReady(doneRound, aliveHumans, () => {
+      if (state.phase === 'waiting_round' && state.round === doneRound) {
+        state.phase = 'post_combat';
+        state.postCombatTimer = 5;
+        syncPhaseOnline('post_combat', 5);
+        renderAll();
+      }
+    });
+    renderAll();
+  } else {
+    state.phase = 'post_combat';
+    state.postCombatTimer = 5;
+    syncPhaseOnline('post_combat', 5);
+    renderAll();
+  }
 }
 
 function advanceToNextRound() {
@@ -1196,7 +1218,6 @@ canvas.addEventListener('contextmenu', (e) => {
 
 function hideInspector() {
   document.getElementById('inspector-card')?.classList.add('hidden');
-  document.getElementById('quick-sell-btn')?.classList.add('hidden');
   state.lastInspUid = null;
   state.selected = null;
 }
@@ -1263,18 +1284,6 @@ function showInspector(unit, zone, benchIdx = null, forceOpen = false) {
   const refund = def.cost * Math.pow(3, unit.stars - 1);
   sellBtn.textContent = `🗑️ Bán Tướng (+${refund} 🪙)`;
   sellBtn.onclick = () => sellUnit(unit, zone, benchIdx);
-
-  const qSell = document.getElementById('quick-sell-btn');
-  if (qSell) {
-    const starsTxt = '★'.repeat(unit.stars);
-    qSell.textContent = `🗑️ Bán ${def.short} ${starsTxt} (+${refund}🪙)`;
-    qSell.onclick = (e) => {
-      e.stopPropagation();
-      sellUnit(unit, zone, benchIdx);
-    };
-    const canSell = zone === 'bench' || state.phase === 'prep';
-    qSell.classList.toggle('hidden', !canSell);
-  }
 }
 
 function updateClockUI() {
@@ -1292,6 +1301,11 @@ function updateClockUI() {
     phaseEl.classList.toggle('urgent', state.prepTimer <= 5);
     if (ringEl) ringEl.style.strokeDashoffset = (94.25 * (1 - pct)).toFixed(2);
     if (handEl) handEl.style.transform = `rotate(${(1 - pct) * 360}deg)`;
+  } else if (state.phase === 'waiting_round') {
+    textEl.textContent = '⏳ ĐỢI NHÀ KHÁC...';
+    phaseEl.classList.remove('combat');
+    phaseEl.classList.add('urgent');
+    if (ringEl) ringEl.style.strokeDashoffset = '0';
   } else if (state.phase === 'post_combat') {
     const sec = Math.max(0, Math.ceil(state.postCombatTimer));
     textEl.textContent = `KẾT QUẢ • ${sec}s`;
@@ -1338,6 +1352,7 @@ function buildScoutCombat(scoutIdx) {
 function renderAll() {
   checkAllStarUps();
   checkUnlocks();
+  scheduleSyncOnline();
   document.getElementById('round-display').textContent = `Vòng ${formatStage(state.round)}`;
   updateClockUI();
 
@@ -2708,6 +2723,13 @@ function gameLoop(ts) {
     if (state.combat.finished) {
       finishCombat(state.combat.winner);
     }
+  } else if (state.phase === 'waiting_round') {
+    updateClockUI();
+    for (const u of state.board) {
+      const def = CHAMPIONS.find(c => c.id === u.defId);
+      const { x, y } = hexToPixel(u.row, u.col);
+      drawUnit(x, y, def, u.stars, 'player', 1, def.startMana / def.maxMana, 0, 1, false, false, u.items || []);
+    }
   } else if (state.phase === 'post_combat') {
     state.postCombatTimer -= dt;
     updateClockUI();
@@ -2815,6 +2837,29 @@ function announceEvent(text, kind) {
   if (typeof NetSync !== 'undefined' && NetSync.isConnected()) {
     NetSync.broadcast({ type: 'toast', text, kind });
   }
+}
+
+function normalizeBoard(b) {
+  if (!b) return [];
+  const arr = Array.isArray(b) ? b : Object.values(b);
+  return arr.filter(u => u && u.defId).map(u => ({
+    uid: u.uid,
+    defId: u.defId,
+    stars: u.stars || 1,
+    row: typeof u.row === 'number' ? u.row : 4,
+    col: typeof u.col === 'number' ? u.col : 3,
+    items: Array.isArray(u.items) ? u.items : (u.items ? Object.values(u.items) : [])
+  }));
+}
+
+let syncTimer = null;
+function scheduleSyncOnline() {
+  if (typeof NetSync === 'undefined' || !NetSync.isConnected() || state.inMenu) return;
+  if (syncTimer) return;
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    syncMyStateOnline();
+  }, 80);
 }
 
 function syncPhaseOnline(phase, timer) {
@@ -2949,8 +2994,9 @@ if (typeof NetSync !== 'undefined') {
         if (target) {
           target.hp = m.hp ?? target.hp;
           target.level = m.level ?? target.level;
-          target.board = m.board || target.board;
-          target.augments = m.augments || target.augments;
+          const normBoard = normalizeBoard(m.board);
+          if (normBoard.length > 0) target.board = normBoard;
+          target.augments = Array.isArray(m.augments) ? m.augments : (m.augments ? Object.values(m.augments) : target.augments);
           target.matchStatus = m.matchStatus ?? target.matchStatus;
         }
       });
