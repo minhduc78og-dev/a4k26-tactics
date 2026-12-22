@@ -1517,6 +1517,14 @@ function openTraitPopover(t, currentCount, activeM) {
     </div>
   `;
   pop.classList.remove('hidden');
+  pop.querySelectorAll('.trait-champ-item.locked-champ').forEach(el => {
+    el.onclick = (ev) => {
+      ev.stopPropagation();
+      const wasOpen = el.classList.contains('show-hint');
+      pop.querySelectorAll('.trait-champ-item.locked-champ').forEach(x => x.classList.remove('show-hint'));
+      if (!wasOpen) el.classList.add('show-hint');
+    };
+  });
   document.getElementById('btn-close-trait').onclick = () => {
     pop.classList.add('hidden');
     openTraitId = null;

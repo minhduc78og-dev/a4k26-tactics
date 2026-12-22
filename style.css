@@ -2946,3 +2946,63 @@ body {
     font-size: 12.5px !important;
   }
 }
+
+/* TFT11: UNLOCK HINT POPUP ALWAYS FLOATS ON TOP (NEVER CLIPPED!) */
+.unlock-hover-card {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  min-width: 0 !important;
+  width: min(84vw, 310px) !important;
+  max-width: 310px !important;
+  z-index: 240 !important;
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  border: 2.5px solid #fde047 !important;
+  background: rgba(15, 23, 42, 0.98) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.92), 0 0 28px rgba(250, 204, 21, 0.45) !important;
+  text-align: center !important;
+  pointer-events: auto !important;
+}
+.trait-champ-item.locked-champ:hover .unlock-hover-card,
+.trait-champ-item.locked-champ.show-hint .unlock-hover-card {
+  display: block !important;
+}
+.uhc-title {
+  font-size: 15px !important;
+  margin-bottom: 6px !important;
+}
+.uhc-cond {
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+}
+
+/* TFT12: BRING FLOATING INSPECTOR POPUP + BIGGER RECOMMENDED ITEMS TO PC TOO! */
+#inspector-card {
+  position: fixed;
+  right: 16px;
+  top: 58px;
+  width: 276px;
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+  z-index: 135;
+  background: rgba(15, 23, 42, 0.97);
+  border: 2px solid #fbbf24;
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85), 0 0 22px rgba(251, 191, 36, 0.25);
+  backdrop-filter: blur(8px);
+}
+#inspector-card .best-items-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#inspector-card .best-item-slot {
+  height: 44px;
+  border-radius: 9px;
+}
+#inspector-card .insp-skill {
+  font-size: 12px;
+  line-height: 1.4;
+}
