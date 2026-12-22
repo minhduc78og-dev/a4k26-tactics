@@ -1007,7 +1007,7 @@ function tryUseItemOnUnit(unit, zone, benchIdx) {
     unit.items = [];
     state.selectedItemIdx = null;
     AudioSFX.buy();
-    showInspector(unit, zone, benchIdx);
+    showInspector(unit, zone, benchIdx, true);
     renderAll();
     return true;
   }
@@ -1027,7 +1027,7 @@ function tryUseItemOnUnit(unit, zone, benchIdx) {
   unit.items.push(itemId);
   state.selectedItemIdx = null;
   AudioSFX.itemEquip();
-  showInspector(unit, zone, benchIdx);
+  showInspector(unit, zone, benchIdx, true);
   renderAll();
   return true;
 }
@@ -1147,9 +1147,21 @@ canvas.addEventListener('contextmenu', (e) => {
   if (occupant) showInspector(occupant, 'board');
 });
 
-function showInspector(unit, zone, benchIdx = null) {
-  const def = CHAMPIONS.find(c => c.id === unit.defId);
+function hideInspector() {
+  document.getElementById('inspector-card')?.classList.add('hidden');
+  document.getElementById('quick-sell-btn')?.classList.add('hidden');
+  state.lastInspUid = null;
+  state.selected = null;
+}
+
+function showInspector(unit, zone, benchIdx = null, forceOpen = false) {
   const card = document.getElementById('inspector-card');
+  if (!forceOpen && card && !card.classList.contains('hidden') && state.lastInspUid === unit.uid) {
+    hideInspector();
+    return;
+  }
+  state.lastInspUid = unit.uid;
+  const def = CHAMPIONS.find(c => c.id === unit.defId);
   card.classList.remove('hidden');
   document.getElementById('insp-name').textContent = `${def.avatar} ${def.name} (${'★'.repeat(unit.stars)})`;
   document.getElementById('insp-cost').textContent = `${def.cost} 🪙`;
