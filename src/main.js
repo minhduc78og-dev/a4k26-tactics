@@ -1264,6 +1264,30 @@ function updateClockUI() {
 }
 
 // === RENDERING UI ===
+function buildScoutCombat(scoutIdx) {
+  const scouted = state.lobby[scoutIdx];
+  if (!scouted || !scouted.board || scouted.board.length === 0) {
+    state.scoutCombat = null;
+    return;
+  }
+  const isPve = isPveRound(state.round);
+  let enemyUnits = [];
+  let eTraits = {};
+  let eAugs = [];
+  if (isPve) {
+    enemyUnits = generatePveMonsters();
+  } else {
+    const pair = (state.pvpPairings || []).find(m => m.a === scoutIdx || (!m.isGhost && m.b === scoutIdx));
+    const oppIdx = pair ? (pair.a === scoutIdx ? pair.b : pair.a) : null;
+    const opp = oppIdx !== null ? state.lobby[oppIdx] : null;
+    enemyUnits = (opp && opp.board && opp.board.length) ? opp.board : generateEnemySquad();
+    eTraits = computeTraits(enemyUnits, false);
+    eAugs = (opp && opp.augments) ? opp.augments : [];
+  }
+  const pTraits = computeTraits(scouted.board, false);
+  state.scoutCombat = new CombatEngine(scouted.board, enemyUnits, pTraits, eTraits, 10, hexToPixel, scouted.augments || [], eAugs);
+}
+
 function renderAll() {
   checkAllStarUps();
   checkUnlocks();
@@ -1745,6 +1769,11 @@ function renderLobby() {
     `;
     row.onclick = () => {
       state.scoutingIdx = p.isMe ? null : p.idx;
+      if (state.phase === 'combat' && state.scoutingIdx !== null) {
+        buildScoutCombat(state.scoutingIdx);
+      } else {
+        state.scoutCombat = null;
+      }
       renderAll();
     };
     container.appendChild(row);
@@ -2489,7 +2518,34 @@ function gameLoop(ts) {
 
     if (state.scoutingIdx !== null) {
       const scouted = state.lobby[state.scoutingIdx];
-      if (scouted && scouted.board) {
+      if (!state.scoutCombat && scouted && scouted.board && scouted.board.length) {
+        buildScoutCombat(state.scoutingIdx);
+      }
+      if (state.scoutCombat) {
+        state.scoutCombat.update(dt);
+        for (const z of (state.scoutCombat.zones || [])) {
+          const fade = Math.min(1, z.life / 0.8);
+          ctx.save();
+          ctx.globalAlpha = fade * 0.85;
+          ctx.fillStyle = z.kind === 'poison' ? 'rgba(132, 204, 22, 0.25)' : 'rgba(52, 211, 153, 0.22)';
+          ctx.beginPath(); ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        for (const ent of state.scoutCombat.entities) {
+          if (!ent.alive) continue;
+          drawUnit(ent.x, ent.y, ent.def, ent.stars, ent.team, ent.hp / ent.maxHp, ent.mana / ent.def.maxMana, ent.shield / ent.maxHp, 1, ent.stunTimer > 0, ent.silenceTimer > 0, ent.items || []);
+        }
+        for (const pr of (state.scoutCombat.projectiles || [])) {
+          ctx.fillStyle = pr.color || '#fde047';
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius || 5, 0, Math.PI * 2); ctx.fill();
+        }
+        for (const fl of (state.scoutCombat.floatingTexts || [])) {
+          ctx.fillStyle = fl.color || '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(fl.text, fl.x, fl.y);
+        }
+      } else if (scouted && scouted.board) {
         for (const u of scouted.board) {
           const def = CHAMPIONS.find(c => c.id === u.defId);
           const { x, y } = hexToPixel(u.row, u.col);
@@ -2499,7 +2555,7 @@ function gameLoop(ts) {
       ctx.fillStyle = 'rgba(250, 204, 21, 0.95)';
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`👁️ ĐANG SOI SÀN: ${scouted.name.toUpperCase()} (Bấm #1 Bạn để về trận)`, 480, 38);
+      ctx.fillText(`👁️ ĐANG XEM TRẬN: ${scouted.name.toUpperCase()} (Bấm #1 Bạn để về trận)`, 480, 38);
     } else {
       // Persistent AoE Zones (Poison cloud & Healing circle!)
       for (const z of (state.combat.zones || [])) {

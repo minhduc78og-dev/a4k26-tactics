@@ -74,7 +74,10 @@ class CombatEngine {
     const def = CHAMPIONS.find(c => c.id === unit.defId) || MONSTERS.find(m => m.id === unit.defId);
     const is5g3s = def.cost === 5 && unit.stars === 3;
     const starMult = is5g3s ? 4.2 : (unit.stars === 1 ? 1 : unit.stars === 2 ? 1.65 : 2.6);
-    const pos = this.hexToPixel(unit.row, unit.col);
+    // Always mirror online enemy players' boards (rows 4..7) onto the top purple side (rows 0..3)!
+    const spawnRow = (team === 'enemy' && unit.row >= 4) ? (7 - unit.row) : unit.row;
+    const spawnCol = (team === 'enemy' && unit.row >= 4) ? (6 - unit.col) : unit.col;
+    const pos = this.hexToPixel(spawnRow, spawnCol);
 
     let maxHp = Math.round(def.hp * starMult);
     let ad = Math.round(def.ad * starMult);
