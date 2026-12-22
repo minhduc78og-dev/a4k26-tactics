@@ -1154,6 +1154,21 @@ function hideInspector() {
   state.selected = null;
 }
 
+// Click anywhere outside a unit / popup to dismiss inspector, quick-sell & unlock hints
+document.addEventListener('click', (e) => {
+  const target = e.target;
+  if (!target || typeof target.closest !== 'function') return;
+  const insideInsp = target.closest('#inspector-card') || target.closest('#quick-sell-btn');
+  const onUnit = target.closest('#game-canvas') || target.closest('.bench-slot');
+  const onItem = target.closest('#item-bag') || target.closest('#item-detail');
+  if (!insideInsp && !onUnit && !onItem) {
+    hideInspector();
+  }
+  if (!target.closest('.trait-champ-item.locked-champ')) {
+    document.querySelectorAll('.trait-champ-item.locked-champ.show-hint').forEach(x => x.classList.remove('show-hint'));
+  }
+});
+
 function showInspector(unit, zone, benchIdx = null, forceOpen = false) {
   const card = document.getElementById('inspector-card');
   if (!forceOpen && card && !card.classList.contains('hidden') && state.lastInspUid === unit.uid) {
@@ -1711,15 +1726,22 @@ function renderLobby() {
       + (isScouting ? ' scouting' : '')
       + (p.hp <= 0 ? ' dead' : '');
     row.title = p.isMe ? 'Về sân của bạn' : 'Click để soi đội hình nhà này';
+    const lv = p.isMe ? state.level : (p.level || 2);
+    const hpPct = Math.max(0, Math.min(100, p.hp));
     row.innerHTML = `
-      <span style="display:flex;align-items:center;gap:4px;overflow:hidden;">
-        <span>#${rank + 1}</span>
-        <span>${p.avatar || '🐉'}</span>
-        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</span>
-        <span class="lv-badge">Lv.${p.isMe ? state.level : (p.level || 2)}</span>
-        <span>${statusIcon}</span>
-      </span>
-      <strong>${p.hp} ❤️</strong>
+      <div class="lb-info">
+        <div class="lb-top-line">
+          <span class="lb-player-name">${p.name}</span>
+          ${statusIcon ? `<span class="lb-status">${statusIcon}</span>` : ''}
+        </div>
+        <div class="lb-meta-line">
+          <span class="lb-rank">#${rank + 1}</span>
+          <span class="lv-badge">Lv.${lv}</span>
+          <div class="lb-hp-bar"><div class="lb-hp-fill" style="width:${hpPct}%;"></div></div>
+          <strong class="lb-hp-num">${p.hp}</strong>
+        </div>
+      </div>
+      <div class="lb-avt-circle">${p.avatar || '🐉'}</div>
     `;
     row.onclick = () => {
       state.scoutingIdx = p.isMe ? null : p.idx;
