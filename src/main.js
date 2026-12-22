@@ -466,6 +466,7 @@ function sellUnit(unit, zone, benchIdx) {
   }
   state.selected = null;
   document.getElementById('inspector-card').classList.add('hidden');
+  document.getElementById('quick-sell-btn')?.classList.add('hidden');
   AudioSFX.buy();
   renderAll();
 }
@@ -1186,8 +1187,20 @@ function showInspector(unit, zone, benchIdx = null) {
   document.getElementById('insp-skill').innerHTML = `<strong>${def.skillName}:</strong> ${def.skillDesc}`;
   const sellBtn = document.getElementById('btn-sell-insp');
   const refund = def.cost * Math.pow(3, unit.stars - 1);
-  sellBtn.textContent = `Bán Tướng (+${refund} 🪙)`;
+  sellBtn.textContent = `🗑️ Bán Tướng (+${refund} 🪙)`;
   sellBtn.onclick = () => sellUnit(unit, zone, benchIdx);
+
+  const qSell = document.getElementById('quick-sell-btn');
+  if (qSell) {
+    const starsTxt = '★'.repeat(unit.stars);
+    qSell.textContent = `🗑️ Bán ${def.short} ${starsTxt} (+${refund}🪙)`;
+    qSell.onclick = (e) => {
+      e.stopPropagation();
+      sellUnit(unit, zone, benchIdx);
+    };
+    const canSell = zone === 'bench' || state.phase === 'prep';
+    qSell.classList.toggle('hidden', !canSell);
+  }
 }
 
 function updateClockUI() {
