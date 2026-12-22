@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A4K26 Tactics — Auto-Battler</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- MAIN MENU / LOBBY OVERLAY -->
+  <div id="main-menu" class="menu-screen">
+    <div id="menu-floating-art" class="menu-floating-art"></div>
+
+    <!-- Corner Floating Circular Buttons: Wiki (top-left) & Records (top-right) -->
+    <div class="menu-corner corner-left">
+      <button id="btn-menu-wiki" class="corner-circle-btn wiki-circle" title="Sổ Tay (Wiki)">📖</button>
+      <span class="corner-label">Sổ Tay</span>
+    </div>
+    <div class="menu-corner corner-right">
+      <button id="btn-menu-records" class="corner-circle-btn records-circle" title="Bảng Kỷ Lục">🏆</button>
+      <span class="corner-label">Kỷ Lục</span>
+    </div>
+
+    <div class="menu-card">
+      <div class="menu-badge">A4K26 EDITION • 16 TỘC HỆ</div>
+      <h1 class="menu-title">A4K26 TACTICS</h1>
+      <p class="menu-sub">Đấu Trường Nhân Phẩm — Nơi tình anh em rạn nứt từ vòng 1.4</p>
+
+      <div class="menu-name-row">
+        <label for="player-name-input">Tên của bạn:</label>
+        <input id="player-name-input" type="text" maxlength="18" placeholder="Nhập tên hoặc biệt danh..." value="Bạn (Chủ Phòng)" />
+      </div>
+
+      <div class="avatar-picker-wrap">
+        <div class="avatar-picker-label">Chọn Linh Thú / Avatar:</div>
+        <div id="avatar-picker" class="avatar-picker"></div>
+      </div>
+
+      <div id="menu-home-view" class="menu-mode-grid">
+        <button id="btn-mode-ai" class="mode-card ai-mode">
+          <div class="mode-icon">🤖</div>
+          <div class="mode-name">CHƠI VỚI MÁY</div>
+          <div class="mode-desc">Đấu 8 nhà với 7 Bot thông minh (Lõi + Đồ đầy đủ)</div>
+        </button>
+
+        <button id="btn-mode-friends" class="mode-card friend-mode">
+          <div class="mode-icon">👥</div>
+          <div class="mode-name">CHƠI VỚI BẠN</div>
+          <div class="mode-desc">Tạo Phòng Chờ, lấy Mã/Link mời bạn bè vào chung sảnh</div>
+        </button>
+      </div>
+
+      <div id="menu-lobby-view" class="lobby-room hidden">
+        <div class="lobby-room-header">
+          <div>
+            <span style="color:#94a3b8;font-size:12px;">MÃ PHÒNG:</span>
+            <strong id="room-code-text" style="color:#fbbf24;font-size:16px;letter-spacing:1px;">HAE-8888</strong>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-copy-invite" class="hud-btn" style="padding:5px 10px;font-size:11px;">📋 Copy Link Mời</button>
+            <button id="btn-back-menu" class="hud-btn" style="padding:5px 10px;font-size:11px;">⬅️ Quay lại</button>
+          </div>
+        </div>
+
+        <div id="net-status" class="net-status">🟡 Chưa mở phòng online</div>
+        <label class="bot-fill-toggle">
+          <input id="chk-fill-bots" type="checkbox" checked />
+          <span>🤖 Cho phép Bot lấp đầy cho đủ 8 nhà</span>
+        </label>
+
+        <div id="custom-lobby-slots" class="custom-lobby-slots"></div>
+
+        <div class="lobby-join-row">
+          <input id="join-code-input" type="text" placeholder="Hoặc nhập mã phòng bạn bè (VD: HAE-1234)..." />
+          <button id="btn-join-room" class="hud-btn" style="padding:7px 14px;">Vào Phòng</button>
+        </div>
+
+        <button id="btn-start-lobby" class="fight-btn" style="width:100%;margin-top:4px;">⚔️ BẮT ĐẦU TRẬN ĐẤU!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <!-- TOP HUD -->
+    <header id="top-hud">
+      <div class="brand">
+        <span class="brand-badge">ALPHA</span>
+        <h1>A4K26 TACTICS</h1>
+      </div>
+
+      <div class="stage-info">
+        <div class="round-pill" id="round-display">Vòng 1.1</div>
+        <div class="phase-clock-pill" id="phase-display">
+          <svg class="clock-svg" viewBox="0 0 36 36">
+            <circle class="clock-bg" cx="18" cy="18" r="15" />
+            <circle class="clock-ring" id="clock-ring" cx="18" cy="18" r="15" />
+            <line class="clock-hand" id="clock-hand" x1="18" y1="18" x2="18" y2="8" />
+          </svg>
+          <span id="phase-text">CHUẨN BỊ • 30s</span>
+        </div>
+        <div class="vs-pill" id="vs-display">Đấu với: ...</div>
+        <button id="btn-skip-prep" class="skip-prep-btn hidden" title="Chơi Solo: Vào giao tranh ngay">⏩ Đánh Ngay</button>
+      </div>
+
+      <div class="player-stats">
+        <div class="stat-box hp-box" title="Máu Linh Thú">
+          <span class="stat-icon">❤️</span>
+          <span id="player-hp">100</span>
+        </div>
+        <div class="stat-box gold-box" title="Lợi tức: +1 vàng mỗi 10 vàng tích trữ (Tối đa 50 vàng = +5 lợi tức)">
+          <span class="stat-icon">🪙</span>
+          <span id="player-gold">10</span>
+          <span class="interest-badge" id="interest-display">Lợi tức +1</span>
+          <div id="interest-pips" class="interest-pips"></div>
+        </div>
+        <div class="stat-box streak-box" title="Chuỗi thắng/thua">
+          <span class="stat-icon">🔥</span>
+          <span id="player-streak">0</span>
+        </div>
+        <button id="btn-wiki" class="icon-btn" title="Sổ Tay Tướng / Tộc Hệ / Trang Bị">📖</button>
+        <button id="btn-bgm" class="icon-btn" title="Bật/Tắt nhạc nền">🎵</button>
+        <button id="btn-records" class="icon-btn" style="width:auto;padding:0 10px;font-size:12px;font-weight:800;" title="Bảng Kỷ Lục & Lịch Sử">🏆 <span id="top1-count">0</span></button>
+        <button id="btn-sound" class="icon-btn" title="Bật/Tắt âm thanh">🔊</button>
+        <button id="btn-home" class="icon-btn" title="Quay về Sảnh Chính">🏠</button>
+      </div>
+    </header>
+
+    <!-- MAIN ARENA -->
+    <main id="arena">
+      <!-- LEFT: TABS (TỘC/HỆ | TRANG BỊ) -->
+      <aside id="traits-panel" class="side-panel">
+        <div class="left-tabs">
+          <button id="tab-traits" class="left-tab active">TỘC / HỆ</button>
+          <button id="tab-items" class="left-tab">🎒 TRANG BỊ</button>
+        </div>
+        <div id="panel-traits-view">
+          <div id="traits-list"></div>
+        </div>
+        <div id="panel-items-view" class="hidden">
+          <div id="item-bag"></div>
+          <div id="item-detail-box" class="item-detail-box hidden"></div>
+        </div>
+      </aside>
+      <div id="trait-popover" class="trait-popover hidden"></div>
+
+      <!-- CENTER: BOARD + INSPECTOR -->
+      <section id="board-container">
+        <div class="board-header">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="deploy-limit">Đội hình: 0 / 3</span>
+            <div id="aug-bar" class="aug-bar" title="Lõi Công Nghệ đã chọn"></div>
+          </div>
+          <div id="top-odds-bar" class="top-odds-bar" title="Tỉ lệ ra tướng theo Cấp độ"></div>
+          <span class="hint-text">Kéo thả hoặc click • <strong>D</strong> Roll • <strong>F</strong> XP • <strong>E</strong> Bán</span>
+        </div>
+        <canvas id="game-canvas" width="960" height="520"></canvas>
+
+        <!-- BENCH -->
+        <div id="bench-section">
+          <div class="bench-label">HÀNG CHỜ (BENCH)</div>
+          <div id="bench-slots"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: LEADERBOARD & INSPECTOR -->
+      <aside id="right-panel" class="side-panel">
+        <div class="panel-title">8 NHÀ ĐUA TOP</div>
+        <div id="lobby-list"></div>
+
+        <div class="panel-title" style="margin-top:4px;">SÁT THƯƠNG TRẬN NÀY</div>
+        <div id="damage-meter"></div>
+
+        <div id="inspector-card" class="inspector-card hidden">
+          <div class="inspector-header">
+            <span id="insp-name">Tên Tướng</span>
+            <span id="insp-cost" class="cost-pill">1🪙</span>
+          </div>
+          <div id="insp-pos" class="insp-pos"></div>
+          <div id="insp-traits" class="insp-traits"></div>
+          <div id="insp-stats" class="insp-stats"></div>
+          <div id="insp-items" class="insp-items"></div>
+          <div id="insp-best-items" class="insp-best-items"></div>
+          <div id="insp-skill" class="insp-skill"></div>
+          <button id="btn-sell-insp" class="sell-btn">Bán Tướng (+1🪙)</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM HUD: LEVEL/XP (ALWAYS VISIBLE), 5-CARD SHOP & REROLL/LOCK/TOGGLE -->
+    <footer id="bottom-hud">
+      <div class="level-controls" id="level-controls">
+        <div class="level-header">
+          <span>Cấp <strong id="player-level">3</strong></span>
+          <span id="xp-text">0 / 6 XP</span>
+        </div>
+        <div class="xp-bar-bg">
+          <div class="xp-bar-fill" id="xp-bar"></div>
+        </div>
+        <button id="btn-xp" class="hud-btn xp-btn" style="width:100%;flex-direction:row;justify-content:center;gap:8px;padding:9px;">
+          <span>⬆️ Mua XP</span>
+          <small>4 🪙</small>
+        </button>
+        <div class="odds-text" id="odds-display">Tỉ lệ: 1g 75% | 2g 25%</div>
+      </div>
+
+      <div id="shop-cards" class="shop-cards"></div>
+
+      <div class="shop-actions-col">
+        <div id="shop-reroll-lock" class="reroll-lock-row">
+          <button id="btn-roll" class="hud-btn roll-icon-btn" title="Đổi lại cửa hàng (2 Vàng)">
+            <span class="spin-icon" id="roll-spin-icon">🔄</span>
+            <small>2 🪙</small>
+          </button>
+          <button id="btn-lock-shop" class="hud-btn lock-btn" title="Khóa cửa hàng sang vòng sau">
+            <span id="lock-icon">🔓</span>
+            <small id="lock-text">Khóa</small>
+          </button>
+        </div>
+        <button id="btn-toggle-shop" class="toggle-shop-btn">
+          🛒 Ẩn Shop
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- AUGMENT MODAL -->
+  <div id="augment-modal" class="modal hidden">
+    <div class="modal-content augment-modal-box">
+      <h2 id="aug-title">CHỌN LÕI NÂNG CẤP</h2>
+      <p id="aug-subtitle">Chọn 1 trong 3 lõi để cường hóa đội hình! <strong id="aug-timer" style="color:#fbbf24;">⏱️ 20s</strong></p>
+      <div id="aug-choices" class="aug-choices"></div>
+    </div>
+  </div>
+
+  <!-- LIVE TOAST FEED (STAR-UP / LEVEL-UP) -->
+  <div id="toast-feed" class="toast-feed"></div>
+
+  <!-- UNLOCK PROGRESS BAR (TEMPORARY) -->
+  <div id="unlock-progress-toast" class="unlock-progress-toast hidden">
+    <img id="upt-img" src="assets/doanh_nhan_banh_te.png" alt="Bánh Tẻ" class="upt-img" />
+    <div class="upt-body">
+      <div id="upt-label" class="upt-label">🥟 Sắp mở khóa Bánh Tẻ: 2 / 4</div>
+      <div class="upt-track"><div id="upt-fill" class="upt-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- TOP 4 FINALISTS MODAL (5s) -->
+  <div id="top4-modal" class="modal hidden">
+    <div class="modal-content" style="max-width:520px;width:92vw;border-color:#e879f9;">
+      <h2 style="color:#e879f9;">🔥 TOP 4 CUỐI CÙNG!</h2>
+      <p id="top4-timer" style="color:#fbbf24;font-weight:800;">Tự đóng sau 5s</p>
+      <div id="top4-list" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;"></div>
+    </div>
+  </div>
+
+  <!-- WIKI / SỔ TAY MODAL -->
+  <div id="wiki-modal" class="modal hidden">
+    <div class="modal-content wiki-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:20px;margin:0;">📖 SỔ TAY A4K26 TACTICS</h2>
+        <button id="btn-close-wiki" class="toggle-shop-btn" style="padding:5px 12px;">✕ Đóng</button>
+      </div>
+      <div class="wiki-tabs">
+        <button class="left-tab active" data-wtab="champs">Tướng (34)</button>
+        <button class="left-tab" data-wtab="traits">Tộc / Hệ (18)</button>
+        <button class="left-tab" data-wtab="items">Trang Bị & Ghép Đồ</button>
+      </div>
+      <div id="wiki-body" class="wiki-body"></div>
+    </div>
+  </div>
+
+  <!-- HALL OF FAME / RECORDS MODAL -->
+  <div id="records-modal" class="modal hidden">
+    <div class="modal-content" style="max-width:520px;width:92vw;">
+      <h2>🏆 BẢNG KỶ LỤC A4K26</h2>
+      <div id="records-stats" style="font-size:13px;color:#cbd5e1;"></div>
+      <div id="records-history" style="display:flex;flex-direction:column;gap:6px;text-align:left;max-height:240px;overflow-y:auto;"></div>
+      <button id="btn-close-records" class="toggle-shop-btn">Đóng</button>
+    </div>
+  </div>
+
+  <!-- UNLOCKABLE CHAMPION MODAL -->
+  <div id="unlock-modal" class="modal hidden">
+    <div class="modal-content unlock-modal-box">
+      <div class="unlock-badge">🔓 ĐÃ MỞ KHÓA!</div>
+      <div class="unlock-portrait-wrap">
+        <img id="unlock-img" class="unlock-img" src="" alt="" />
+      </div>
+      <h2 id="unlock-name" class="unlock-name">Vua Tí Hon</h2>
+      <div id="unlock-traits" class="unlock-traits"></div>
+      <p id="unlock-cond" class="unlock-cond"></p>
+      <p class="unlock-sub">Đã mở khóa vào Cửa Hàng — có thể roll ra ngay!</p>
+      <button id="btn-close-unlock" class="fight-btn" style="width:100%;">✨ Tuyệt Vời!</button>
+    </div>
+  </div>
+
+  <!-- 5-GOLD 3-STAR CUTSCENE OVERLAY -->
+  <div id="cutscene-overlay" class="cutscene-overlay hidden">
+    <div class="cutscene-lines"></div>
+    <img id="cutscene-img" class="cutscene-img" src="" alt="" />
+    <div id="cutscene-title" class="cutscene-title">SIÊU TÂN TINH GEMINI!</div>
+    <div id="cutscene-sub" class="cutscene-sub">5 VÀNG • 3 SAO TỐI THƯỢNG</div>
+  </div>
+
+  <!-- GAME OVER / VICTORY MODAL -->
+  <div id="end-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2 id="end-title">TOP 1!</h2>
+      <p id="end-subtitle">Bạn đã cân cả hội anh em!</p>
+      <div id="end-summary"></div>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button id="btn-restart" class="fight-btn" style="flex:1;">🔄 Chơi Lại</button>
+        <button id="btn-end-home" class="toggle-shop-btn" style="padding:12px 16px;">🏠 Về Sảnh</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="src/net.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/combat.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

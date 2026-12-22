@@ -1,0 +1,283 @@
+// ONLINE MULTIPLAYER MODULE — A4K26 TACTICS (Firebase Realtime Database)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBDPPO9KhDqxKGk8qhr8dKEpGqgcwIPf1c",
+  authDomain: "a4k26-tactics.firebaseapp.com",
+  databaseURL: "https://a4k26-tactics-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "a4k26-tactics",
+  storageBucket: "a4k26-tactics.firebasestorage.app",
+  messagingSenderId: "302111734007",
+  appId: "1:302111734007:web:cc6d4c3ddd32b8f0a77bf2",
+  measurementId: "G-KMB1QTEL7Z"
+};
+
+const NetSync = (() => {
+  let db = null;
+  let roomRef = null;
+  let roomCode = '';
+  let myId = localStorage.getItem('a4k26_uid') || ('p_' + Math.random().toString(36).slice(2, 10));
+  localStorage.setItem('a4k26_uid', myId);
+
+  let isHost = false;
+  let connected = false;
+  let joinTs = 0;
+  let statusText = 'Chưa mở phòng online';
+  let cbs = {};
+  let gameStartedHandled = false;
+
+  function ensureDb() {
+    if (db) return db;
+    if (typeof firebase === 'undefined') {
+      setStatus('🟡 Không tải được Firebase SDK (đang offline)');
+      return null;
+    }
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.database();
+      return db;
+    } catch (e) {
+      setStatus('🟡 Lỗi khởi tạo Firebase');
+      return null;
+    }
+  }
+
+  function setStatus(txt) {
+    statusText = txt;
+    if (cbs.onStatusChange) cbs.onStatusChange(txt);
+  }
+
+  function detachRoom() {
+    if (roomRef) {
+      try {
+        roomRef.child('members').off();
+        roomRef.child('fillBots').off();
+        roomRef.child('gameStart').off();
+        roomRef.child('toasts').off();
+      } catch (e) {}
+      roomRef = null;
+    }
+    connected = false;
+    isHost = false;
+    gameStartedHandled = false;
+  }
+
+  function attachListeners(ref, fillBotsDefault) {
+    joinTs = Date.now();
+    roomRef = ref;
+
+    // Live members sync (for both lobby and in-game scouting!)
+    ref.child('members').on('value', (snap) => {
+      const val = snap.val() || {};
+      const members = Object.values(val).sort((a, b) => (a.isHost ? -1 : b.isHost ? 1 : (a.joinedAt || 0) - (b.joinedAt || 0)));
+      if (cbs.onLobbyUpdate) {
+        cbs.onLobbyUpdate({ type: 'sync', members });
+      }
+      if (cbs.onRemoteMembers) {
+        cbs.onRemoteMembers(members);
+      }
+    });
+
+    // Live fillBots toggle sync
+    ref.child('fillBots').on('value', (snap) => {
+      const fb = snap.val();
+      if (typeof fb === 'boolean' && cbs.onFillBotsSync) {
+        cbs.onFillBotsSync(fb);
+      }
+    });
+
+    // Live toast announcements (star-ups & level-ups)
+    ref.child('toasts').limitToLast(6).on('child_added', (snap) => {
+      const t = snap.val();
+      if (t && t.ts >= joinTs - 1000 && t.senderId !== myId) {
+        if (cbs.onRemoteToast) cbs.onRemoteToast(t.text, t.kind || 'level');
+      }
+    });
+
+    // Game start signal for guests
+    if (!isHost) {
+      ref.child('gameStart').on('value', (snap) => {
+        const gs = snap.val();
+        if (gs && gs.ts >= joinTs - 1500 && !gameStartedHandled) {
+          gameStartedHandled = true;
+          if (cbs.onGameStart) cbs.onGameStart(gs.members || [], gs.fillBots);
+        }
+      });
+    }
+  }
+
+  function hostRoom(code, profile, fillBots = true) {
+    detachRoom();
+    const database = ensureDb();
+    if (!database) return false;
+    roomCode = code.toUpperCase().trim();
+    isHost = true;
+    setStatus('Đang tạo phòng Firebase...');
+
+    const ref = database.ref('rooms/' + roomCode);
+    const memberData = {
+      id: myId,
+      peerId: myId,
+      name: profile.name,
+      avatar: profile.avatar,
+      isHost: true,
+      hp: 100,
+      level: 2,
+      joinedAt: Date.now()
+    };
+
+    ref.set({
+      hostId: myId,
+      fillBots,
+      status: 'lobby',
+      createdAt: Date.now()
+    }).then(() => {
+      return ref.child('members/' + myId).set(memberData);
+    }).then(() => {
+      ref.child('members/' + myId).onDisconnect().remove();
+      connected = true;
+      setStatus(`🟢 Online (Firebase) • Mã phòng: ${roomCode}`);
+      attachListeners(ref, fillBots);
+    }).catch((err) => {
+      setStatus(`🟡 Lỗi Firebase: ${err.message || 'kiểm tra Rules'}`);
+    });
+    return true;
+  }
+
+  function joinRoom(code, profile) {
+    detachRoom();
+    const database = ensureDb();
+    if (!database) return false;
+    roomCode = code.toUpperCase().trim();
+    isHost = false;
+    setStatus(`Đang vào phòng ${roomCode}...`);
+
+    const ref = database.ref('rooms/' + roomCode);
+    ref.once('value').then((snap) => {
+      if (!snap.exists()) {
+        setStatus(`🔴 Không tìm thấy phòng ${roomCode}`);
+        return;
+      }
+      const memberData = {
+        id: myId,
+        peerId: myId,
+        name: profile.name,
+        avatar: profile.avatar,
+        isHost: false,
+        hp: 100,
+        level: 2,
+        joinedAt: Date.now()
+      };
+      return ref.child('members/' + myId).set(memberData).then(() => {
+        ref.child('members/' + myId).onDisconnect().remove();
+        connected = true;
+        setStatus(`🟢 Đã vào phòng ${roomCode} (Chờ chủ phòng bắt đầu)`);
+        attachListeners(ref, true);
+      });
+    }).catch((err) => {
+      setStatus(`🟡 Lỗi vào phòng: ${err.message || 'offline'}`);
+    });
+    return true;
+  }
+
+  function setFillBots(val) {
+    if (connected && roomRef && isHost) {
+      roomRef.child('fillBots').set(!!val).catch(() => {});
+    }
+  }
+
+  function broadcast(msg) {
+    if (!connected || !roomRef || !msg) return;
+    if (msg.type === 'game_start' && isHost) {
+      roomRef.child('status').set('playing').catch(() => {});
+      roomRef.child('gameStart').set({
+        ts: Date.now(),
+        members: msg.members || [],
+        fillBots: !!msg.fillBots
+      }).catch(() => {});
+    } else if (msg.type === 'state' && msg.data) {
+      roomRef.child('members/' + myId).update({
+        hp: msg.data.hp,
+        level: msg.data.level,
+        board: msg.data.board || [],
+        augments: msg.data.augments || [],
+        matchStatus: msg.data.matchStatus || null,
+        lastSeen: Date.now()
+      }).catch(() => {});
+    } else if (msg.type === 'toast') {
+      roomRef.child('toasts').push({
+        senderId: myId,
+        text: msg.text,
+        kind: msg.kind || 'level',
+        ts: Date.now()
+      }).catch(() => {});
+    } else if (msg.type === 'round_ready') {
+      roomRef.child(`roundReady/${msg.round}/${myId}`).set(true).catch(() => {});
+    }
+  }
+
+  function listenRoundReady(round, totalHumans, cb) {
+    if (!connected || !roomRef || totalHumans <= 1) {
+      if (cb) cb(true);
+      return;
+    }
+    const rRef = roomRef.child(`roundReady/${round}`);
+    rRef.on('value', (snap) => {
+      const count = snap.exists() ? Object.keys(snap.val() || {}).length : 0;
+      if (count >= totalHumans) {
+        rRef.off();
+        if (cb) cb(true);
+      }
+    });
+  }
+
+  function safeKey(name) {
+    return (name || 'anon').toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 28) || 'player';
+  }
+
+  function recordGlobalResult(name, avatar, victory, round) {
+    const database = ensureDb();
+    if (!database) return;
+    const key = safeKey(name);
+    const ref = database.ref('leaderboard/' + key);
+    ref.transaction((cur) => {
+      const base = cur || { name, avatar, wins: 0, games: 0, bestRound: 1 };
+      return {
+        name,
+        avatar,
+        wins: (base.wins || 0) + (victory ? 1 : 0),
+        games: (base.games || 0) + 1,
+        bestRound: Math.max(base.bestRound || 1, round || 1),
+        updatedAt: Date.now()
+      };
+    }).catch(() => {});
+  }
+
+  async function fetchGlobalLeaderboard() {
+    const database = ensureDb();
+    if (!database) return [];
+    try {
+      const snap = await database.ref('leaderboard').once('value');
+      const val = snap.val() || {};
+      return Object.values(val)
+        .sort((a, b) => (b.wins - a.wins) || (b.bestRound - a.bestRound) || (b.games - a.games))
+        .slice(0, 12);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  return {
+    initCallbacks(newCbs) { cbs = newCbs || {}; },
+    hostRoom,
+    joinRoom,
+    setFillBots,
+    broadcast,
+    listenRoundReady,
+    recordGlobalResult,
+    fetchGlobalLeaderboard,
+    destroy: detachRoom,
+    getMyPeerId: () => myId,
+    isHost: () => isHost,
+    isConnected: () => connected,
+    getStatus: () => statusText
+  };
+})();
