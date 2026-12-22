@@ -4,19 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A4K26 Hub — Cổng Giải Trí & Game Hội Anh Em</title>
+  <link rel="icon" href="assets/chibi_game_avatar.jpg" />
   <link rel="stylesheet" href="portal.css" />
 </head>
 <body>
   <!-- NAVBAR -->
   <header class="hub-nav">
     <a href="#home" class="hub-brand">
-      <div class="hub-logo-badge">⚡</div>
+      <div class="hub-logo-badge"><img src="assets/chibi_game_avatar.jpg" alt="A4K26" style="width:100%;height:100%;border-radius:10px;object-fit:cover;" /></div>
       <span class="hub-brand-text">A4K26 HUB</span>
     </a>
 
     <nav class="hub-links">
       <a href="#home">Trang Chủ</a>
       <a href="#games">Game</a>
+      <a href="#gallery">Kỷ Niệm</a>
       <a href="#ranking">Bảng Xếp Hạng</a>
       <a href="#shop">Cửa Hàng</a>
       <a href="#squad">Thành Viên</a>
@@ -32,18 +34,21 @@
 
   <main class="hub-container">
     <!-- HERO -->
-    <section id="home" class="hero">
-      <div class="hero-chip">✨ CỔNG WEB CHÍNH THỨC • A4K26</div>
-      <h1>Thế Giới Giải Trí Của<br/>Hội Anh Em A4K26</h1>
-      <p>
-        Bạn có thể dùng <strong>Tài Khoản Khách</strong> để dạo xem thoải mái.
-        Đăng nhập bằng <strong>Google</strong> để vào chơi <strong>A4K26 Tactics</strong> online,
-        lưu bảng kỷ lục và mua vật phẩm trong cửa hàng!
-      </p>
-      <div class="hero-actions">
-        <a href="#games" class="btn btn-primary">🎮 Xem Mục Game</a>
-        <button id="btn-hero-guest" class="btn btn-guest">👤 Dạo Xem Với Khách</button>
-        <button id="btn-hero-google" class="btn btn-google">🔑 Đăng nhập Google</button>
+    <section id="home" class="hero hero-photo">
+      <div class="hero-overlay"></div>
+      <div class="hero-inner">
+        <div class="hero-chip">✨ CỔNG WEB CHÍNH THỨC • LỚP A4K26</div>
+        <h1>Thế Giới Giải Trí Của<br/>Hội Anh Em A4K26</h1>
+        <p>
+          Bạn có thể dùng <strong>Tài Khoản Khách</strong> để dạo xem thoải mái.
+          Đăng nhập bằng <strong>Google</strong> để vào chơi <strong>A4K26 Tactics</strong> online,
+          lưu bảng kỷ lục và mua vật phẩm trong cửa hàng!
+        </p>
+        <div class="hero-actions">
+          <a href="#games" class="btn btn-primary">🎮 Xem Mục Game</a>
+          <button id="btn-hero-guest" class="btn btn-guest">👤 Dạo Xem Với Khách</button>
+          <button id="btn-hero-google" class="btn btn-google">🔑 Đăng nhập Google</button>
+        </div>
       </div>
     </section>
 
@@ -58,12 +63,9 @@
 
       <div class="game-grid">
         <article class="game-card featured">
-          <div class="game-cover game-cover-portraits">
+          <div class="game-cover game-cover-chibi">
             <span class="status-tag">ĐANG MỞ</span>
-            <img src="assets/hung_ngu.png" alt="Hùng" />
-            <img src="assets/duoc_gemini.png" alt="Gemini" />
-            <img src="assets/dung_5.png?v=3" alt="Thắng Lắm" />
-            <img src="assets/doanh_nhan_banh_te.png" alt="Bánh Tẻ" />
+            <img src="assets/chibi_game_avatar.jpg" alt="A4K26 Tactics Avatar" class="game-chibi-avatar" />
           </div>
           <div class="game-body">
             <h3>A4K26 Tactics</h3>
@@ -108,6 +110,30 @@
             <button class="btn btn-guest" disabled style="opacity:0.65;cursor:not-allowed;">Chưa mở</button>
           </div>
         </article>
+      </div>
+    </section>
+
+    <!-- MEMORY GALLERY -->
+    <section id="gallery" class="hub-section">
+      <div class="section-head">
+        <div>
+          <h2>📸 Album Kỷ Niệm A4K26</h2>
+          <p>Những khoảnh khắc để đời của anh em lớp mình</p>
+        </div>
+      </div>
+      <div class="gallery-grid">
+        <figure class="gallery-card">
+          <img src="assets/a4k26_hero.jpg" alt="A4K26 Sân Thượng" />
+          <figcaption><strong>☀️ Sân Thượng Chào Nắng</strong><span>Cả băng kéo lên nóc nhà tạo dáng kỷ yếu</span></figcaption>
+        </figure>
+        <figure class="gallery-card">
+          <img src="assets/a4k26_field.jpg" alt="A4K26 Sân Cỏ" />
+          <figcaption><strong>⚽ Khung Thành Bất Tử</strong><span>Đội hình Cầu Thủ chuẩn bị vào giải</span></figcaption>
+        </figure>
+        <figure class="gallery-card">
+          <img src="assets/a4k26_balcony.jpg" alt="A4K26 Hành Lang" />
+          <figcaption><strong>🏫 Hành Lang Thanh Xuân</strong><span>Nơi khởi nguồn mọi kèo combat & meme</span></figcaption>
+        </figure>
       </div>
     </section>
 

@@ -514,3 +514,108 @@ body {
     padding: 10px 14px;
   }
 }
+
+/* HERO WITH REAL CLASS PHOTO */
+.hero.hero-photo {
+  position: relative;
+  margin-top: 22px;
+  padding: 86px 28px 68px;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  background: url('assets/a4k26_hero.jpg') center 38% / cover no-repeat;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(139, 92, 246, 0.25);
+}
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 11, 24, 0.48) 0%, rgba(15, 23, 42, 0.72) 55%, rgba(7, 11, 24, 0.92) 100%);
+  z-index: 1;
+}
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* FEATURED GAME COVER WITH FIELD PHOTO */
+.game-cover.game-cover-portraits {
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.28), rgba(15, 23, 42, 0.72)),
+    url('assets/a4k26_field.jpg') center 45% / cover no-repeat;
+}
+
+/* CLASS MEMORY GALLERY */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.gallery-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.gallery-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+}
+.gallery-card img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+.gallery-card:hover img {
+  transform: scale(1.05);
+}
+.gallery-card figcaption {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gallery-card figcaption strong {
+  font-size: 14px;
+  color: #fde047;
+}
+.gallery-card figcaption span {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+@media (max-width: 860px) {
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero.hero-photo {
+    padding: 58px 18px 46px;
+  }
+}
+
+/* CHIBI ANIME GAME COVER & AVATAR */
+.game-cover.game-cover-chibi {
+  height: 195px;
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.12), rgba(15, 23, 42, 0.62)),
+    url('assets/chibi_game_banner.jpg') center / cover no-repeat;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 14px;
+}
+.game-chibi-avatar {
+  width: 78px;
+  height: 78px;
+  border-radius: 18px;
+  object-fit: cover;
+  border: 2.5px solid #fde047;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 18px rgba(250, 204, 21, 0.45);
+}
