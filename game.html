@@ -2,10 +2,15 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0f19" />
   <title>A4K26 Tactics — Auto-Battler</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=mobile2" />
+  <link rel="stylesheet" href="style.css?v=tft3" />
 </head>
 <body>
   <!-- MAIN MENU / LOBBY OVERLAY -->
@@ -121,6 +126,7 @@
         <button id="btn-wiki" class="icon-btn" title="Sổ Tay Tướng / Tộc Hệ / Trang Bị">📖</button>
         <button id="btn-bgm" class="icon-btn" title="Bật/Tắt nhạc nền">🎵</button>
         <button id="btn-records" class="icon-btn" style="width:auto;padding:0 10px;font-size:12px;font-weight:800;" title="Bảng Kỷ Lục & Lịch Sử">🏆 <span id="top1-count">0</span></button>
+        <button id="btn-fullscreen" class="icon-btn" title="Toàn màn hình & Xoay ngang (như TFT)">⛶</button>
         <button id="btn-sound" class="icon-btn" title="Bật/Tắt âm thanh">🔊</button>
         <button id="btn-home" class="icon-btn" title="Quay về Sảnh Chính">🏠</button>
       </div>
@@ -323,5 +329,27 @@
   <script src="src/audio.js"></script>
   <script src="src/combat.js"></script>
   <script src="src/main.js"></script>
+  <script>
+    (function () {
+      const fsBtn = document.getElementById('btn-fullscreen');
+      if (!fsBtn) return;
+      fsBtn.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await (document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.());
+            if (screen.orientation && screen.orientation.lock) {
+              await screen.orientation.lock('landscape').catch(() => {});
+            }
+            fsBtn.textContent = '🗗';
+          } else {
+            await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
+            fsBtn.textContent = '⛶';
+          }
+        } catch (e) {
+          console.warn('Fullscreen unavailable:', e);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -2197,3 +2197,133 @@ body {
   border-radius: 999px;
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* TRUE TFT MOBILE LANDSCAPE (SINGLE-SCREEN, NO SCROLL!) */
+@media (orientation: landscape) and (max-height: 560px) {
+  html, body, #app {
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden !important;
+    max-height: 100dvh;
+  }
+  #top-hud {
+    height: 30px !important;
+    min-height: 30px;
+    padding: 0 8px !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    overflow: hidden;
+  }
+  .brand-badge, .interest-badge, .interest-pips, .board-hint {
+    display: none !important;
+  }
+  .brand h1 { font-size: 11px !important; white-space: nowrap; }
+  .stage-info, .player-stats {
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+  }
+  .round-pill, .phase-clock-pill, .vs-pill, .stat-box {
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+    white-space: nowrap;
+  }
+  .clock-svg { width: 16px; height: 16px; }
+  .icon-btn { width: 24px !important; height: 24px !important; font-size: 12px !important; }
+  .skip-prep-btn { font-size: 9.5px !important; padding: 2px 7px !important; }
+
+  /* 3-COLUMN TFT ARENA */
+  #arena {
+    flex: 1 !important;
+    display: grid !important;
+    grid-template-columns: 126px 1fr 134px !important;
+    gap: 5px !important;
+    padding: 3px 6px !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+  #arena > *:nth-child(2) {
+    order: 0 !important;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #traits-panel, #right-panel {
+    order: 0 !important;
+    max-height: none !important;
+    height: 100% !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    overflow-y: auto !important;
+  }
+  .left-tab { font-size: 9.5px !important; padding: 4px 2px !important; }
+  .trait-row { padding: 4px 5px !important; font-size: 9.5px !important; }
+  .trait-tooltip { font-size: 8.5px !important; }
+  .lobby-row { padding: 3px 5px !important; font-size: 9.5px !important; }
+
+  .board-top-bar { padding: 1px 4px !important; font-size: 10px !important; }
+  #game-canvas {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    margin: 0 auto !important;
+    object-fit: contain;
+  }
+  #bench-panel {
+    padding: 2px 4px !important;
+    flex-shrink: 0;
+  }
+  .bench-title { display: none; }
+  #bench-slots {
+    gap: 3px !important;
+    overflow: hidden !important;
+  }
+  .bench-slot {
+    height: 36px !important;
+    min-width: 0 !important;
+  }
+
+  /* COMPACT SINGLE-ROW BOTTOM SHOP LIKE TFT MOBILE */
+  #bottom-hud {
+    position: relative !important;
+    height: 68px !important;
+    min-height: 68px;
+    display: grid !important;
+    grid-template-columns: 98px 1fr 112px !important;
+    gap: 5px !important;
+    padding: 4px 6px !important;
+    flex-shrink: 0;
+  }
+  .level-panel { padding: 2px 4px !important; gap: 2px !important; font-size: 9.5px !important; }
+  #btn-xp { font-size: 9.5px !important; padding: 3px 5px !important; }
+  #odds-display { display: none !important; }
+  .shop-cards {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+    padding-bottom: 0 !important;
+  }
+  .shop-card {
+    min-width: 0 !important;
+    flex: initial !important;
+    height: 58px !important;
+    padding: 2px 4px !important;
+  }
+  .shop-card .card-traits, .shop-card .card-role { display: none !important; }
+  .shop-card .card-name { font-size: 9.5px !important; }
+  .shop-card .card-cost { font-size: 9.5px !important; }
+  .shop-actions, .bottom-actions {
+    flex-direction: column !important;
+    gap: 3px !important;
+    flex-wrap: nowrap !important;
+  }
+  .roll-btn, .lock-btn, .toggle-shop-btn {
+    font-size: 10px !important;
+    padding: 3px 6px !important;
+  }
+}

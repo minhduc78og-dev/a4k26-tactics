@@ -1,0 +1,16 @@
+{
+  "name": "A4K26 Tactics",
+  "short_name": "A4K26 Tactics",
+  "start_url": "game.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "icons": [
+    {
+      "src": "assets/chibi_game_avatar.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
