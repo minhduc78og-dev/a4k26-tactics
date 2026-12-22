@@ -1842,38 +1842,158 @@ body {
 
 /* MOBILE & TABLET RESPONSIVE */
 @media (max-width: 1024px) {
-  body {
+  html, body {
+    overflow-x: hidden;
     overflow-y: auto;
     height: auto;
     min-height: 100vh;
+    max-width: 100vw;
   }
   #app {
     height: auto;
     min-height: 100vh;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
   #top-hud {
     flex-wrap: wrap;
     height: auto;
-    padding: 8px 10px;
+    padding: 6px 8px;
     gap: 6px;
+    width: 100%;
+    justify-content: center;
   }
+  .brand h1 { font-size: 14px; }
+  .stage-info, .player-stats {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+  }
+  .round-pill, .phase-clock-pill, .vs-pill, .stat-box {
+    font-size: 11.5px;
+    padding: 3px 8px;
+  }
+  .interest-badge { font-size: 10px; }
+  .interest-pips { display: none; }
+  .icon-btn { width: 30px; height: 30px; font-size: 14px; }
+
   #arena {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 8px;
+    gap: 8px;
+    width: 100%;
     overflow: visible;
+  }
+  /* BOARD & BENCH ALWAYS ON TOP FOR MOBILE */
+  #arena > *:nth-child(2) {
+    order: 1;
+    width: 100%;
+  }
+  #traits-panel {
+    order: 2;
+    max-height: 220px;
+    overflow-y: auto;
+    width: 100%;
+  }
+  #right-panel {
+    order: 3;
+    max-height: 260px;
+    overflow-y: auto;
+    width: 100%;
   }
   #game-canvas {
     max-height: none;
     width: 100%;
+    height: auto;
+  }
+  #bench-slots {
+    overflow-x: auto;
+    padding-bottom: 4px;
+    gap: 5px;
+  }
+  .bench-slot {
+    min-width: 56px;
   }
   #bottom-hud {
     height: auto;
     grid-template-columns: 1fr;
     gap: 8px;
-    padding: 10px;
+    padding: 8px;
+    width: 100%;
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+    background: rgba(11, 15, 25, 0.96);
+    border-top: 1.5px solid var(--border-subtle);
   }
   .shop-cards {
-    grid-template-columns: repeat(2, 1fr);
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
   }
+  .shop-card {
+    min-width: 118px;
+    flex: 0 0 118px;
+    height: 116px;
+  }
+  .shop-actions, .bottom-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .trait-popover {
+    left: 10px;
+    right: 10px;
+    top: 70px;
+    width: auto;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  /* MAIN MENU MOBILE */
+  .menu-screen {
+    overflow-y: auto;
+    align-items: flex-start;
+    padding: 16px 12px;
+  }
+  .menu-card {
+    padding: 18px 14px;
+    gap: 10px;
+    margin: auto 0;
+  }
+  .menu-title { font-size: 22px; }
+  .menu-mode-grid { gap: 8px; }
+  .mode-card { padding: 12px 10px; }
+  .mode-icon { font-size: 26px; }
+  .mode-name { font-size: 13.5px; }
+  .mode-desc { font-size: 10.5px; }
+  .corner-circle-btn { width: 44px; height: 44px; font-size: 20px; }
+  .menu-corner { top: 10px; }
+  .menu-corner.corner-left { left: 10px; }
+  .menu-corner.corner-right { right: 10px; }
+  .custom-lobby-slots { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* LANDSCAPE PHONE (SHORT HEIGHT) */
+@media (max-height: 580px) {
+  .menu-screen {
+    overflow-y: auto;
+    align-items: flex-start;
+    padding: 10px 14px;
+  }
+  .menu-card {
+    padding: 12px 18px;
+    gap: 8px;
+    max-width: 600px;
+  }
+  .menu-title { font-size: 20px; }
+  .menu-sub { font-size: 11.5px; }
+  .avt-btn { width: 32px; height: 32px; font-size: 18px; }
+  .mode-card { padding: 10px 12px; gap: 4px; }
+  .mode-icon { font-size: 24px; }
 }
 
 /* ALMOST-ACTIVE TRAIT HIGHLIGHT */
