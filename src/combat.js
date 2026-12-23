@@ -63,8 +63,14 @@ class CombatEngine {
           ent.jumpTimer = 0.55;
           ent.jumpDuration = 0.55;
           ent.jumpHeight = 0;
-          this.addFloat(ent.x, ent.y - 28, '🗡️ NHẢY!', '#e2e8f0');
-          AudioSFX.jump();
+          if (ent.def.traits && ent.def.traits.includes('sat_thu') && window.triggerShadowBlink) {
+            window.triggerShadowBlink(ent.jumpStartX, ent.jumpStartY, ent.jumpEndX, ent.jumpEndY);
+            this.addFloat(ent.x, ent.y - 28, '🟣 BÓNG TÍM!', '#c084fc');
+            AudioSFX.teleport();
+          } else {
+            this.addFloat(ent.x, ent.y - 28, '🗡️ NHẢY!', '#e2e8f0');
+            AudioSFX.jump();
+          }
         }
       }
     });
@@ -536,7 +542,18 @@ class CombatEngine {
     if (ent.silenceTimer <= 0) {
       ent.mana = Math.min(ent.maxMana, ent.mana + 10 + ent.bonusMana);
     }
-    AudioSFX.hit();
+    // Soft, weapon-matched basic attack sound!
+    if (ent.def.id === 'anime_6' || (ent.def.traits && ent.def.traits.includes('vien_kich') && !ent.def.traits.includes('phu_thuy'))) {
+      AudioSFX.slingshot();
+    } else if (ent.def.traits && ent.def.traits.includes('phu_thuy')) {
+      AudioSFX.magic();
+    } else if (ent.def.traits && ent.def.traits.includes('sat_thu')) {
+      AudioSFX.slash();
+    } else if (ent.def.range === 1) {
+      AudioSFX.punch();
+    } else {
+      AudioSFX.hit();
+    }
 
     // Dung Bat Tay passive: 25% steal 1 gold (max 2 per battle)
     if (ent.team === 'player' && ent.def.passive === 'steal_gold' && this.stolenGold < 2 && Math.random() < 0.25) {
@@ -636,8 +653,16 @@ class CombatEngine {
 
     if (type === 'shield_stun') {
       ent.shield += power;
+      AudioSFX.shield();
+      if (ent.def.id === 'anime_7') {
+        // ONLY Naofumi gets the iconic giant hexagonal Energy Shield Pop!
+        if (window.triggerShieldPop) window.triggerShieldPop(ent.x, ent.y, '#34d399');
+      } else {
+        // Hùng Ngủ Gật: concentric pastel-blue snoring soundwaves + floating Zzz!
+        if (window.triggerUniqueFx) window.triggerUniqueFx('sleep_wave', ent.x, ent.y, '#93c5fd');
+        this.addFloat(ent.x - 18, ent.y - 44, '💤 Zzz...', '#93c5fd');
+      }
       this.addEffect('ring', ent.x, ent.y, 85, '#60a5fa', 0.45);
-      this.addFloat(ent.x - 18, ent.y - 44, '💤 Zzz...', '#93c5fd');
       for (const e of this.entities) {
         if (e.alive && e.team !== ent.team && Math.hypot(e.x - ent.x, e.y - ent.y) <= 95) {
           e.stunTimer = Math.max(e.stunTimer, 1.2);
@@ -646,6 +671,8 @@ class CombatEngine {
       }
     } else if (type === 'taunt_spin') {
       ent.armor += 18;
+      // Trùm Vest Đen: spinning pink ribbon whirlwind + handbag!
+      if (window.triggerUniqueFx) window.triggerUniqueFx('pink_bag_spin', ent.x, ent.y, '#f472b6');
       this.addEffect('ring', ent.x, ent.y, 95, '#f472b6', 0.45);
       this.addFloat(ent.x + 24, ent.y - 10, '👜', '#f472b6');
       for (const e of this.entities) {
@@ -659,6 +686,10 @@ class CombatEngine {
       }
     } else if (type === 'mech_slam') {
       ent.shield += ent.stars === 1 ? 450 : ent.stars === 2 ? 800 : 1600;
+      // Mecha Khổng Lồ: seismic cracks + electric cyan/violet charge arcs!
+      if (window.triggerUniqueFx) window.triggerUniqueFx('mech_cracks', ent.x, ent.y, '#22d3ee');
+      ent.jumpHeight = 26;
+      setTimeout(() => { ent.jumpHeight = 0; }, 140);
       const slamDmg = power + ent.maxHp * 0.12;
       this.triggerShake(0.3, 7);
       this.addEffect('ring', ent.x, ent.y, 130, '#a855f7', 0.55);
@@ -705,6 +736,8 @@ class CombatEngine {
       }
     } else if (type === 'scooter_dash') {
       ent.shield += ent.stars === 1 ? 220 : ent.stars === 2 ? 340 : 500;
+      // Shipper Áo Mưa: golden scooter drift speed-lines + tire sparks!
+      if (window.triggerUniqueFx) window.triggerUniqueFx('scooter_drift', ent.x, ent.y, '#facc15');
       this.addEffect('ring', ent.x, ent.y, 70, '#facc15', 0.4);
       this.dealDamage(ent, target, power, 'physical', false);
     } else if (type === 'love_meter') {

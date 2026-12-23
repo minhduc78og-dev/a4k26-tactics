@@ -249,9 +249,9 @@ const CHAMPIONS = [
     color: '#7c3aed', accent: '#22d3ee', avatar: '🤖', sprite: 'assets/hung_robot.png', artPos: '50% 42%',
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     skillName: 'Hùng Thù Hủy Diệt',
-    skillDesc: 'Nhận lá chắn (500/850/1800) và nện đất gây (260/400/900 + 12% Máu tối đa) ST, Hất tung 1.4s!',
+    skillDesc: 'Nhận lá chắn (450/800/1600) và nện đất gây (240/380/900 + 12% Máu tối đa) ST, Hất tung 1.4s!',
     skillType: 'mech_slam',
-    skillPower: [260, 400, 900]
+    skillPower: [240, 380, 900]
   },
 
   // === NGÔ NGỌC ĐƯỢC (5 PHIÊN BẢN) ===
@@ -283,9 +283,9 @@ const CHAMPIONS = [
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     passive: 'ok_man_mana',
     skillName: 'Vùng Trái Tim Hồi Máu',
-    skillDesc: 'Nội tại: Đồng minh tung chiêu giúp hồi 6 Mana. Kỹ năng: Tạo vùng hồi máu (55/85/140 HP mỗi 0.5s) trong 4.5s & +20% Tốc đánh!',
+    skillDesc: 'Nội tại: Đồng minh tung chiêu giúp hồi 6 Mana. Kỹ năng: Tạo vùng hồi máu (38/60/105 HP mỗi 0.5s) trong 4.5s & +20% Tốc đánh!',
     skillType: 'heal_zone',
-    skillPower: [55, 85, 140]
+    skillPower: [38, 60, 105]
   },
   {
     id: 'duoc_bo_huc',
@@ -331,9 +331,9 @@ const CHAMPIONS = [
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     passive: 'gemini_dodge_mana',
     skillName: 'Siêu Tân Tinh Gemini',
-    skillDesc: 'Nội tại: +25% Né tránh, né hồi 12 Mana. Kỹ năng: Mưa Ngọc toàn sân (480/800/2200) ST phép, Choáng 1.3s & Trừ giáp!',
+    skillDesc: 'Nội tại: +25% Né tránh, né hồi 12 Mana. Kỹ năng: Mưa Ngọc toàn sân (380/640/2200) ST phép, Choáng 1.2s & Trừ giáp!',
     skillType: 'gemini_nova',
-    skillPower: [480, 800, 2200]
+    skillPower: [380, 640, 2200]
   },
 
   // === NGUYỄN HOÀNG DŨNG (5 PHIÊN BẢN) ===
@@ -408,14 +408,14 @@ const CHAMPIONS = [
     cost: 5,
     traits: ['vua_lao_cai', 'wibu', 'phu_thuy'],
     role: 'Huyền Thoại 5 Vàng',
-    hp: 1260, armor: 52, ad: 98, as: 0.95, range: 3, maxMana: 90, startMana: 55,
+    hp: 1220, armor: 52, ad: 94, as: 0.92, range: 3, maxMana: 95, startMana: 40,
     color: '#b45309', accent: '#fef08a', avatar: '👑', sprite: 'assets/dung_5.png?v=3', artPos: '35% 18%',
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     passive: 'lao_cai_king',
     skillName: 'Thất Tình Bộc Phát',
-    skillDesc: 'Nội tại: Vào trận có 60% Mana. Kỹ năng: Nổ tung toàn sân (500/850/2400) ST chuẩn, hồi 25% Máu đội & Choáng 1.5s!',
+    skillDesc: 'Nội tại: Vào trận có 42% Mana. Kỹ năng: Nổ tung toàn sân (360/620/2400) ST chuẩn, hồi 20% Máu đội & Choáng 1.2s!',
     skillType: 'heartbreak_nova',
-    skillPower: [500, 850, 2400]
+    skillPower: [360, 620, 2400]
   },
 
   // === NGUYỄN NGUYÊN ANH ===
@@ -431,9 +431,9 @@ const CHAMPIONS = [
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     passive: 'npc_face',
     skillName: 'Vùng Độc Khoai Tây',
-    skillDesc: 'Nội tại: Miễn nhiễm Khiêu khích. Kỹ năng: Tạo vùng khói độc xanh rút (45/75/130) ST phép mỗi 0.5s trong 4.5s!',
+    skillDesc: 'Nội tại: Miễn nhiễm Khiêu khích. Kỹ năng: Tạo vùng khói độc xanh rút (40/68/120) ST phép mỗi 0.5s trong 4.5s!',
     skillType: 'poison_zone',
-    skillPower: [45, 75, 130]
+    skillPower: [40, 68, 120]
   },
   {
     id: 'nguyenanh_iquefe',
@@ -647,9 +647,9 @@ const CHAMPIONS = [
     color: '#f43f5e', accent: '#fecdd3', avatar: '👹', sprite: 'assets/anime_12.png', artPos: '50% 42%',
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     skillName: 'Phục Ma Ngự Trù Tử',
-    skillDesc: 'Trảm kích toàn sân gây (480/800/2200) ST chuẩn chí mạng!',
+    skillDesc: 'Trảm kích toàn sân gây (370/630/2200) ST chuẩn chí mạng!',
     skillType: 'heartbreak_nova',
-    skillPower: [480, 800, 2200]
+    skillPower: [370, 630, 2200]
   },
 
   // === 3 TƯỚNG KHẠC LỬA THẦN TỘC (SHURIMA 4 TƯỚNG CÙNG SAIYAN) ===
@@ -694,9 +694,9 @@ const CHAMPIONS = [
     color: '#f59e0b', accent: '#fffbeb', avatar: '☄️', sprite: 'assets/khac_3.png', artPos: '50% 42%',
     starUpQuote: 'Một bãi bay cả đội hình!',
     skillName: 'Thái Dương Khạc Hủy Diệt',
-    skillDesc: 'Bắn tia lửa xuyên toàn bàn cờ gây (460/780/2200) ST phép & Choáng 1.2s!',
+    skillDesc: 'Bắn tia lửa xuyên toàn bàn cờ gây (360/620/2200) ST phép & Choáng 1.1s!',
     skillType: 'laser_beam',
-    skillPower: [460, 780, 2200]
+    skillPower: [360, 620, 2200]
   },
 
   // === 3 TƯỚNG ẨN MỞ KHÓA (UNLOCKABLES) ===
@@ -710,7 +710,7 @@ const CHAMPIONS = [
     hp: 1420, armor: 62, ad: 84, as: 0.85, range: 1, maxMana: 85, startMana: 35,
     color: '#10b981', accent: '#6ee7b7', avatar: '🏴‍☠️', sprite: 'assets/unlock_tihon.png', artPos: '50% 45%',
     unlockable: true,
-    unlockHint: 'Kích hoạt hệ Tí Hon (2) & thắng 1 vòng đấu',
+    unlockHint: 'Kích hoạt hệ Tí Hon (3) & thắng 2 vòng đấu',
     starUpQuote: 'Lùn nhưng làm Thống Lĩnh cả biển!',
     skillName: 'Đại Pháo Hải Tặc Tí Hon',
     skillDesc: 'Nhận lá chắn (480/820/1600) và đập đất gây (280/450/980) ST phép + Choáng 1.4s!',
@@ -727,7 +727,7 @@ const CHAMPIONS = [
     hp: 960, armor: 38, ad: 96, as: 0.94, range: 2, maxMana: 75, startMana: 30,
     color: '#ea580c', accent: '#facc15', avatar: '🕶️', sprite: 'assets/unlock_gangster.png', artPos: '50% 42%',
     unlockable: true,
-    unlockHint: 'Tích lũy ≥ 40 Vàng (hoặc kích hoạt Gangster 4)',
+    unlockHint: 'Tích lũy ≥ 50 Vàng, hoặc kích hoạt Gangster (4) & thắng 2 vòng',
     starUpQuote: 'Mặt nạ lên, cả khu này quỳ xuống!',
     skillName: 'Bão Độc Phố Đêm',
     skillDesc: 'Xả sát thương diện rộng (360/580/1200) ST vật lý, Câm lặng 1.4s & +30% Tốc đánh!',
@@ -744,12 +744,12 @@ const CHAMPIONS = [
     hp: 1240, armor: 48, ad: 92, as: 0.98, range: 4, maxMana: 85, startMana: 45,
     color: '#ec4899', accent: '#fde047', avatar: '🕶️', sprite: 'assets/unlock_wibu.png', artPos: '50% 38%',
     unlockable: true,
-    unlockHint: 'Ghép 1 tướng 3★ hoặc đạt Cấp 7',
+    unlockHint: 'Đạt Cấp 9, HOẶC kích hoạt Wibu (7) & thắng 3 vòng đấu',
     starUpQuote: 'Sân khấu này thuộc về Isekai!',
     skillName: 'Thiên Hà Waifu Beam',
-    skillDesc: 'Bắn tia laser tối thượng xuyên bản đồ gây (460/820/2300) ST phép & hồi 18% Máu đội!',
+    skillDesc: 'Bắn tia laser tối thượng xuyên bản đồ gây (380/660/2300) ST phép & hồi 18% Máu đội!',
     skillType: 'laser_beam',
-    skillPower: [460, 820, 2300]
+    skillPower: [380, 660, 2300]
   },
   {
     id: 'doanh_nhan_banh_te',

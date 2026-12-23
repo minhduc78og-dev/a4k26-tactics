@@ -272,9 +272,9 @@ function checkUnlocks() {
   const has3Star = state.board.some(u => u.stars >= 3) || state.bench.some(u => u && u.stars >= 3);
 
   const checks = [
-    { id: 'unlock_tihon', ok: (traits.ti_hon || 0) >= 2 && (state.wins || 0) >= 1 },
-    { id: 'unlock_gangster', ok: state.gold >= 40 || (traits.gangster || 0) >= 4 },
-    { id: 'unlock_wibu', ok: has3Star || state.level >= 7 },
+    { id: 'unlock_tihon', ok: (traits.ti_hon || 0) >= 3 && (state.wins || 0) >= 2 },
+    { id: 'unlock_gangster', ok: state.gold >= 50 || ((traits.gangster || 0) >= 4 && (state.wins || 0) >= 2) },
+    { id: 'unlock_wibu', ok: state.level >= 9 || ((traits.wibu || 0) >= 7 && (state.wins || 0) >= 3) },
     { id: 'doanh_nhan_banh_te', ok: (state.banhTeRolls || 0) >= 4 }
   ];
 
@@ -1511,79 +1511,139 @@ function craftRecipe(r) {
   renderItemBag();
 }
 
+let activeItemFilter = 'all';
+
+function formatStatChips(it) {
+  const chips = [];
+  if (it.hp) chips.push(`<span class="stat-chip hp">+${it.hp} Máu</span>`);
+  if (it.ad) chips.push(`<span class="stat-chip ad">+${it.ad} ST</span>`);
+  if (it.ap) chips.push(`<span class="stat-chip ap">+${it.ap} AP</span>`);
+  if (it.armor) chips.push(`<span class="stat-chip ar">+${it.armor} Giáp</span>`);
+  if (it.as) chips.push(`<span class="stat-chip as">+${Math.round(it.as * 100)}% TĐ</span>`);
+  if (it.crit) chips.push(`<span class="stat-chip cr">+${Math.round(it.crit * 100)}% CM</span>`);
+  if (it.vamp) chips.push(`<span class="stat-chip vp">+${Math.round(it.vamp * 100)}% HM</span>`);
+  if (it.startMana) chips.push(`<span class="stat-chip mn">+${it.startMana} Mana</span>`);
+  if (it.bonusMana) chips.push(`<span class="stat-chip mn">+${it.bonusMana} Mana/đòn</span>`);
+  if (it.grantTrait && TRAITS[it.grantTrait]) chips.push(`<span class="stat-chip tr">${TRAITS[it.grantTrait].icon} +${TRAITS[it.grantTrait].name}</span>`);
+  if (it.isRemover) chips.push(`<span class="stat-chip mn">Tháo sạch đồ về kho</span>`);
+  return chips.join('');
+}
+
 function renderItemBag() {
   const bag = document.getElementById('item-bag');
   const detailBox = document.getElementById('item-detail-box');
   if (!bag) return;
+
+  // Wire filter pills if present
+  const panel = document.getElementById('panel-items-view');
+  if (panel && !panel.dataset.filtersBound) {
+    panel.dataset.filtersBound = '1';
+    panel.querySelectorAll('.item-filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        activeItemFilter = btn.dataset.filter;
+        panel.querySelectorAll('.item-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderItemBag();
+      };
+    });
+    const wikiItemsBtn = document.getElementById('btn-open-recipes-wiki');
+    if (wikiItemsBtn) wikiItemsBtn.onclick = () => openWikiModal('items');
+  }
+
   bag.innerHTML = '';
   if (state.itemBag.length === 0) {
-    bag.innerHTML = '<span style="font-size:11px;color:#64748b;padding:4px;">Kho trống (Đánh quái để rớt mảnh đồ)</span>';
+    bag.innerHTML = '<div style="font-size:11px;color:#94a3b8;padding:6px;text-align:center;">Kho trống • Đánh quái để rớt mảnh đồ!</div>';
   } else {
-    // Stack all gang_thao_do into ONE slot with a count badge!
-    const removerIndices = [];
-    state.itemBag.forEach((id, idx) => { if (id === 'gang_thao_do') removerIndices.push(idx); });
-    const removerShown = { done: false };
-
-    state.itemBag.forEach((itemId, idx) => {
-      const it = ITEMS[itemId];
+    // Group identical items into crisp stacked slots with count badge (×N)!
+    const groups = new Map();
+    state.itemBag.forEach((id, idx) => {
+      const it = ITEMS[id];
       if (!it) return;
+      if (activeItemFilter === 'comp' && !it.isComponent) return;
+      if (activeItemFilter === 'big' && (it.isComponent || it.grantTrait || it.isRemover)) return;
+      if (activeItemFilter === 'emblem' && !it.grantTrait) return;
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push(idx);
+    });
 
-      if (itemId === 'gang_thao_do') {
-        if (removerShown.done) return;
-        removerShown.done = true;
-        const count = removerIndices.length;
-        const isSel = removerIndices.includes(state.selectedItemIdx);
+    if (groups.size === 0) {
+      bag.innerHTML = '<div style="font-size:11px;color:#64748b;padding:6px;text-align:center;">Không có món đồ thuộc nhóm này.</div>';
+    } else {
+      groups.forEach((indices, itemId) => {
+        const it = ITEMS[itemId];
+        const count = indices.length;
+        const isSel = indices.includes(state.selectedItemIdx);
         const chip = document.createElement('div');
-        chip.className = 'item-chip remover-chip' + (isSel ? ' selected' : '');
-        chip.title = `${it.name} (×${count}): ${it.desc}`;
+        const cls = it.isRemover ? ' remover-chip' : it.grantTrait ? ' emblem-chip' : it.isComponent ? ' component-chip' : ' completed-chip';
+        chip.className = 'item-chip' + cls + (isSel ? ' selected' : '');
+        chip.title = `${it.name}: ${it.desc}`;
         chip.innerHTML = `${it.img ? `<img src="${it.img}" alt="${it.name}" />` : it.icon}${count > 1 ? `<span class="item-stack-badge">×${count}</span>` : ''}`;
         chip.onclick = () => {
-          state.selectedItemIdx = isSel ? null : removerIndices[0];
+          state.selectedItemIdx = isSel ? null : indices[0];
+          AudioSFX.click();
           renderItemBag();
         };
         bag.appendChild(chip);
-        return;
-      }
-
-      const chip = document.createElement('div');
-      chip.className = 'item-chip' + (it.isComponent ? ' component-chip' : '') + (state.selectedItemIdx === idx ? ' selected' : '');
-      chip.title = `${it.name}: ${it.desc}`;
-      chip.innerHTML = it.img ? `<img src="${it.img}" alt="${it.name}" />` : it.icon;
-      chip.onclick = () => {
-        state.selectedItemIdx = (state.selectedItemIdx === idx) ? null : idx;
-        renderItemBag();
-      };
-      bag.appendChild(chip);
-    });
+      });
+    }
   }
 
   if (detailBox) {
-    const selHtml = (state.selectedItemIdx !== null && state.itemBag[state.selectedItemIdx])
-      ? (() => {
-        const it = ITEMS[state.itemBag[state.selectedItemIdx]];
-        return `
-          <div style="display:flex;align-items:center;gap:6px;font-weight:800;color:#fbbf24;">
-            ${it.img ? `<img src="${it.img}" class="recipe-icon" />` : it.icon} ${it.name}
+    const selId = state.selectedItemIdx !== null ? state.itemBag[state.selectedItemIdx] : null;
+    const selItem = selId ? ITEMS[selId] : null;
+
+    if (selItem) {
+      const typeTag = selItem.isRemover ? 'Dụng cụ' : selItem.grantTrait ? 'Ấn Tộc Hệ' : selItem.isComponent ? 'Mảnh Đồ' : 'Đồ Lớn';
+      const relevantRecipes = selItem.isComponent
+        ? ITEM_RECIPES.map((r, ri) => ({ r, ri })).filter(x => x.r.a === selId || x.r.b === selId)
+        : [];
+      const craftListHtml = relevantRecipes.length > 0
+        ? `<div class="recipe-mini-head">⚒️ GHÉP TỪ ${selItem.name.toUpperCase()}:</div>
+           <div class="recipe-grid-tft">${relevantRecipes.map(({ r, ri }) => {
+             const ok = canCraftRecipe(r);
+             const otherId = r.a === selId ? r.b : r.a;
+             const iOther = ITEMS[otherId];
+             const iRes = ITEMS[r.result];
+             return `<button type="button" class="recipe-tile ${ok ? 'craftable' : ''}" data-ri="${ri}">
+               <div class="rt-icons"><img src="${iOther.img}" class="recipe-icon"/><span>→</span><img src="${iRes.img}" class="recipe-icon"/></div>
+               <div class="rt-name">${iRes.name}</div>
+               <div class="rt-stats">${ok ? '✅ Bấm ghép!' : iOther.name}</div>
+             </button>`;
+           }).join('')}</div>`
+        : '';
+
+      detailBox.innerHTML = `
+        <div class="item-card-tft">
+          <div class="ict-head">
+            <img src="${selItem.img}" class="ict-img" alt="${selItem.name}" />
+            <div class="ict-meta">
+              <div class="ict-name">${selItem.name}</div>
+              <span class="ict-type">${typeTag}</span>
+            </div>
           </div>
-          <div style="color:#e2e8f0;font-size:11px;">${it.desc}</div>
-          <div style="font-size:10px;color:#38bdf8;">👉 Bấm vào tướng để lắp hoặc ghép bên dưới!</div>
-        `;
-      })()
-      : '<div style="font-size:10.5px;color:#94a3b8;">Chọn món đồ để xem chỉ số & lắp tướng.</div>';
+          <div class="stat-chips-row">${formatStatChips(selItem)}</div>
+          <div class="ict-hint">${selItem.isRemover ? '👉 Bấm vào tướng đang có đồ để tháo về kho!' : '👉 Chạm vào tướng trên sân/hàng chờ để lắp!'}</div>
+        </div>
+        ${craftListHtml}
+      `;
+    } else {
+      const ready = ITEM_RECIPES.map((r, ri) => ({ r, ri })).filter(x => canCraftRecipe(x.r));
+      const readyHtml = ready.length > 0
+        ? `<div class="recipe-mini-head" style="color:#4ade80;">✨ GHÉP ĐƯỢC NGAY (${ready.length}):</div>
+           <div class="recipe-grid-tft">${ready.map(({ r, ri }) => {
+             const ia = ITEMS[r.a], ib = ITEMS[r.b], ir = ITEMS[r.result];
+             return `<button type="button" class="recipe-tile craftable" data-ri="${ri}">
+               <div class="rt-icons"><img src="${ia.img}" class="recipe-icon"/>+<img src="${ib.img}" class="recipe-icon"/>→<img src="${ir.img}" class="recipe-icon"/></div>
+               <div class="rt-name">${ir.name}</div>
+               <div class="rt-stats">${formatStatChips(ir)}</div>
+             </button>`;
+           }).join('')}</div>`
+        : `<div style="font-size:11px;color:#94a3b8;text-align:center;padding:6px 0;">Chạm vào 1 món đồ ở trên để xem chỉ số & công thức ghép!</div>`;
 
-    const recipesHtml = `<div class="recipe-list"><div style="font-size:10px;font-weight:800;color:#94a3b8;">⚒️ CÔNG THỨC GHÉP ĐỒ (BẤM ĐỂ GHÉP):</div>` +
-      ITEM_RECIPES.map((r, ri) => {
-        const ok = canCraftRecipe(r);
-        const ia = ITEMS[r.a], ib = ITEMS[r.b], ir = ITEMS[r.result];
-        return `<div class="recipe-row ${ok ? 'craftable' : ''}" data-ri="${ri}" title="${ir.name}: ${ir.desc}">
-          <span><img src="${ia.img}" class="recipe-icon"/> + <img src="${ib.img}" class="recipe-icon"/></span>
-          <span style="color:${ok ? '#fbbf24' : '#64748b'};font-weight:800;">→ <img src="${ir.img}" class="recipe-icon"/></span>
-        </div>`;
-      }).join('') + `</div>`;
+      detailBox.innerHTML = readyHtml;
+    }
 
-    detailBox.innerHTML = selHtml + recipesHtml;
     detailBox.classList.remove('hidden');
-    detailBox.querySelectorAll('.recipe-row.craftable').forEach(el => {
+    detailBox.querySelectorAll('.recipe-tile.craftable').forEach(el => {
       el.onclick = () => craftRecipe(ITEM_RECIPES[parseInt(el.dataset.ri, 10)]);
     });
   }
@@ -2329,7 +2389,29 @@ const arenaBgImg = new Image();
 arenaBgImg.src = 'assets/arena_bg.jpg';
 const fxParticles = [];
 const fxShockwaves = [];
+const fxShieldPops = [];
+const fxShadowBlinks = [];
+const fxUnique = [];
 let fxShake = 0;
+
+window.triggerUniqueFx = function (kind, x, y, color = '#fde047') {
+  if (fxUnique.length >= 16) fxUnique.shift();
+  fxUnique.push({ kind, x, y, color, life: 0.65, maxLife: 0.65 });
+};
+
+window.triggerShieldPop = function (x, y, color = '#60a5fa') {
+  if (fxShieldPops.length >= 12) fxShieldPops.shift();
+  fxShieldPops.push({ x, y, color, life: 0.45, maxLife: 0.45 });
+};
+
+window.triggerShadowBlink = function (x1, y1, x2, y2) {
+  if (fxShadowBlinks.length >= 8) fxShadowBlinks.shift();
+  fxShadowBlinks.push({ x1, y1, x2, y2, life: 0.55, maxLife: 0.55 });
+  if (window.triggerJuice) {
+    window.triggerJuice(x1, y1, '#9333ea', 10, 0, true);
+    window.triggerJuice(x2, y2, '#c084fc', 12, 0, true);
+  }
+};
 
 window.triggerJuice = function (x, y, color = '#fde047', count = 12, shake = 0, ring = true, kind = 'burst') {
   if (shake > fxShake) fxShake = Math.min(8, shake);
@@ -2806,24 +2888,45 @@ function gameLoop(ts) {
         ctx.globalAlpha = fade;
         const g = ctx.createRadialGradient(z.x, z.y, 10, z.x, z.y, z.radius * pulse);
         if (z.kind === 'poison') {
-          g.addColorStop(0, 'rgba(132, 204, 22, 0.36)');
-          g.addColorStop(0.7, 'rgba(77, 124, 15, 0.20)');
-          g.addColorStop(1, 'rgba(77, 124, 15, 0)');
+          g.addColorStop(0, 'rgba(132, 204, 22, 0.34)');
+          g.addColorStop(0.65, 'rgba(63, 98, 18, 0.24)');
+          g.addColorStop(1, 'rgba(63, 98, 18, 0)');
           ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(z.x, z.y, z.radius * pulse, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(163, 230, 53, 0.7)';
-          ctx.setLineDash([6, 6]);
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(z.x, z.y, z.radius * pulse, z.radius * pulse * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          // Billowing swirling toxic smoke puffs!
+          for (let k = 0; k < 5; k++) {
+            const ang = ts * 0.0014 + k * (Math.PI * 2 / 5);
+            const sx = z.x + Math.cos(ang) * z.radius * 0.46;
+            const sy = z.y + Math.sin(ang) * z.radius * 0.32 - ((ts * 0.02 + k * 9) % 18);
+            ctx.fillStyle = 'rgba(163, 230, 53, 0.22)';
+            ctx.beginPath(); ctx.arc(sx, sy, 14 + (k % 3) * 4, 0, Math.PI * 2); ctx.fill();
+          }
+          // Rising acid bubbles
+          for (let b = 0; b < 4; b++) {
+            const bx = z.x + Math.sin(ts * 0.002 + b * 2.1) * z.radius * 0.55;
+            const by = z.y + 8 - ((ts * 0.045 + b * 14) % 34);
+            ctx.strokeStyle = 'rgba(217, 249, 157, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(bx, by, 3.5 + (b % 2) * 1.5, 0, Math.PI * 2); ctx.stroke();
+          }
         } else {
-          g.addColorStop(0, 'rgba(74, 222, 128, 0.32)');
-          g.addColorStop(0.65, 'rgba(244, 114, 182, 0.18)');
+          g.addColorStop(0, 'rgba(74, 222, 128, 0.30)');
+          g.addColorStop(0.6, 'rgba(244, 114, 182, 0.16)');
           g.addColorStop(1, 'rgba(74, 222, 128, 0)');
           ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(z.x, z.y, z.radius * pulse, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
+          ctx.beginPath(); ctx.ellipse(z.x, z.y, z.radius * pulse, z.radius * pulse * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(134, 239, 172, 0.75)';
           ctx.lineWidth = 2;
-          ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(z.x, z.y, z.radius * 0.9, z.radius * 0.64, 0, 0, Math.PI * 2); ctx.stroke();
+          // Rising glowing '+' healing motes!
+          ctx.fillStyle = '#bbf7d0';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          for (let h = 0; h < 5; h++) {
+            const hx = z.x + Math.cos(ts * 0.0018 + h * 1.25) * z.radius * 0.58;
+            const hy = z.y + 10 - ((ts * 0.036 + h * 12) % 38);
+            ctx.fillText('+', hx, hy);
+          }
         }
         ctx.restore();
       }
@@ -2931,6 +3034,146 @@ function gameLoop(ts) {
       requestAnimationFrame(gameLoop);
       return;
     }
+  }
+
+  // Purple Shadow Blink trails (assassins!)
+  for (let i = fxShadowBlinks.length - 1; i >= 0; i--) {
+    const sb = fxShadowBlinks[i];
+    sb.life -= dt;
+    if (sb.life <= 0) { fxShadowBlinks.splice(i, 1); continue; }
+    const p = sb.life / sb.maxLife;
+    ctx.save();
+    ctx.globalAlpha = p * 0.8;
+    const sg = ctx.createLinearGradient(sb.x1, sb.y1, sb.x2, sb.y2);
+    sg.addColorStop(0, 'rgba(88, 28, 135, 0.15)');
+    sg.addColorStop(0.5, 'rgba(168, 85, 247, 0.85)');
+    sg.addColorStop(1, 'rgba(232, 121, 249, 0.95)');
+    ctx.strokeStyle = sg;
+    ctx.lineWidth = 10 * p + 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sb.x1, sb.y1); ctx.lineTo(sb.x2, sb.y2); ctx.stroke();
+    // Phantom violet silhouettes at origin & landing
+    ctx.fillStyle = 'rgba(147, 51, 234, 0.45)';
+    ctx.beginPath(); ctx.arc(sb.x1, sb.y1, 22 * p, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sb.x2, sb.y2, 28 * (1 - p * 0.4), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Unique signature VFX per champion!
+  for (let i = fxUnique.length - 1; i >= 0; i--) {
+    const fx = fxUnique[i];
+    fx.life -= dt;
+    if (fx.life <= 0) { fxUnique.splice(i, 1); continue; }
+    const t = 1 - fx.life / fx.maxLife; // 0 -> 1
+    const alpha = Math.max(0, 1 - t);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (fx.kind === 'sleep_wave') {
+      // Hùng Ngủ Gật: 3 soft expanding snoring soundwave arcs + rising Zzz
+      for (let w = 0; w < 3; w++) {
+        const wt = Math.max(0, Math.min(1, t * 1.4 - w * 0.22));
+        if (wt <= 0) continue;
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 3 * (1 - wt);
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y - 6, 16 + wt * 68, -Math.PI * 0.8, -Math.PI * 0.2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(fx.x, fx.y + 4, 18 + wt * 72, (18 + wt * 72) * 0.65, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Z', fx.x + 14 + t * 14, fx.y - 24 - t * 28);
+      ctx.fillText('z', fx.x - 10 - t * 8, fx.y - 30 - t * 22);
+    } else if (fx.kind === 'pink_bag_spin') {
+      // Trùm Vest Đen: 360° spinning neon-pink arc ribbons + orbiting bag!
+      const ang = t * Math.PI * 4.5;
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 5 * (1 - t * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y, 58, 38, 0, ang, ang + Math.PI * 1.35);
+      ctx.stroke();
+      ctx.strokeStyle = '#fbcfe8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y, 44, 29, 0, -ang, -ang + Math.PI);
+      ctx.stroke();
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('👜', fx.x + Math.cos(ang) * 52, fx.y + Math.sin(ang) * 32);
+    } else if (fx.kind === 'mech_cracks') {
+      // Mecha Khổng Lồ: jagged glowing seismic ground cracks + cyan arcs!
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 3 * (1 - t * 0.4);
+      for (let k = 0; k < 6; k++) {
+        const a = k * (Math.PI / 3) + 0.25;
+        const len = 20 + t * 86;
+        const mx = fx.x + Math.cos(a + 0.14) * len * 0.5;
+        const my = fx.y + Math.sin(a + 0.14) * len * 0.36;
+        const ex = fx.x + Math.cos(a) * len;
+        const ey = fx.y + Math.sin(a) * len * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(fx.x, fx.y);
+        ctx.lineTo(mx, my);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y, 20 + t * 90, (20 + t * 90) * 0.7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fx.kind === 'scooter_drift') {
+      // Shipper Áo Mưa: blazing yellow speed-lines & drift sparks!
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 4 * (1 - t);
+      ctx.lineCap = 'round';
+      for (let s = -2; s <= 2; s++) {
+        const sy = fx.y + s * 9;
+        const sx = fx.x - 42 - t * 28 + Math.abs(s) * 6;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + 56, sy);
+        ctx.stroke();
+      }
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('💨', fx.x - 28 - t * 20, fx.y + 4);
+    }
+    ctx.restore();
+  }
+
+  // Giant Expanding-then-Shrinking Hexagonal Energy Shield Pops!
+  for (let i = fxShieldPops.length - 1; i >= 0; i--) {
+    const sp = fxShieldPops[i];
+    sp.life -= dt;
+    if (sp.life <= 0) { fxShieldPops.splice(i, 1); continue; }
+    const t = 1 - sp.life / sp.maxLife; // 0 -> 1
+    // Fast pop UP to 58px then snap cleanly DOWN onto 28px!
+    const rad = t < 0.35 ? (22 + (t / 0.35) * 38) : (60 - ((t - 0.35) / 0.65) * 32);
+    const alpha = t < 0.35 ? (0.4 + t * 1.4) : Math.max(0, 1 - (t - 0.35) / 0.65);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 3) * k - Math.PI / 2;
+      const hx = sp.x + rad * Math.cos(a);
+      const hy = sp.y + rad * Math.sin(a);
+      if (k === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = sp.color + '33';
+    ctx.fill();
+    ctx.strokeStyle = sp.color;
+    ctx.lineWidth = 4 * (1 - t * 0.5);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Additive glowing shockwaves & velocity-streaked magic spark bursts!

@@ -2,9 +2,11 @@
 // Gives every UI action & champion skill a genuinely distinct, game-grade sound offline!
 const AudioSFX = (() => {
   let ctx = null;
+  let masterGain = null;
   let noiseBuf = null;
   let enabled = true;
   const sfxBuffers = {};
+  const lastPlayMs = {};
   const SFX_FILES = {
     coin: 'assets/sfx/coin.mp3',
     craft: 'assets/sfx/craft.mp3',
@@ -12,34 +14,43 @@ const AudioSFX = (() => {
     heal: 'assets/sfx/heal.mp3',
     hit: 'assets/sfx/hit.mp3',
     laser: 'assets/sfx/laser.mp3',
+    magic: 'assets/sfx/magic.mp3',
+    poison: 'assets/sfx/poison.mp3',
+    punch: 'assets/sfx/punch.mp3',
+    shield: 'assets/sfx/shield.mp3',
     slam: 'assets/sfx/slam.mp3',
-    slash: 'assets/sfx/slash.mp3'
+    slash: 'assets/sfx/slash.mp3',
+    slingshot: 'assets/sfx/slingshot.mp3',
+    teleport: 'assets/sfx/teleport.mp3'
   };
 
   function preloadSamples() {
     if (!ctx) return;
     Object.entries(SFX_FILES).forEach(([key, url]) => {
       if (sfxBuffers[key] !== undefined) return;
-      sfxBuffers[key] = null; // mark loading
+      sfxBuffers[key] = null;
       fetch(url)
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(buf => buf ? ctx.decodeAudioData(buf) : null)
         .then(decoded => { if (decoded) sfxBuffers[key] = decoded; })
-        .catch(() => { /* file:// or offline fallback keeps synth */ });
+        .catch(() => {});
     });
   }
 
-  function playSample(key, vol = 0.42, jitter = 0.06) {
+  function playSample(key, vol = 0.24, jitter = 0.06, cooldownMs = 80) {
     if (!enabled) return false;
+    const now = performance.now();
+    if (lastPlayMs[key] && (now - lastPlayMs[key]) < cooldownMs) return true; // smoothly swallow overlap spam
     init();
     if (!ctx || !sfxBuffers[key]) return false;
+    lastPlayMs[key] = now;
     const src = ctx.createBufferSource();
     src.buffer = sfxBuffers[key];
     src.playbackRate.value = 1 + (Math.random() * 2 - 1) * jitter;
     const g = ctx.createGain();
     g.gain.value = vol;
     src.connect(g);
-    g.connect(ctx.destination);
+    g.connect(masterGain || ctx.destination);
     src.start(0);
     return true;
   }
@@ -47,7 +58,24 @@ const AudioSFX = (() => {
   function init() {
     if (!ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) ctx = new AudioCtx();
+      if (AudioCtx) {
+        ctx = new AudioCtx();
+        // Warm cohesive master bus: gentle low-pass + DynamicsCompressor so sounds blend cleanly!
+        const warmFilter = ctx.createBiquadFilter();
+        warmFilter.type = 'lowpass';
+        warmFilter.frequency.value = 7200;
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 5;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.14;
+        masterGain = ctx.createGain();
+        masterGain.gain.value = 0.72;
+        masterGain.connect(warmFilter);
+        warmFilter.connect(comp);
+        comp.connect(ctx.destination);
+      }
     }
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
@@ -219,56 +247,81 @@ const AudioSFX = (() => {
       tone(1046, 0.85, 'sine', 0.21, null, 0.46);
     },
 
-    // Distinct combat skill SFX (Real Freesound CC0 samples + synth fallback!)
+    // Cohesive, balanced combat SFX (soft background basic attacks, clear impactful skills!)
     hit() {
-      if (playSample('hit', 0.16, 0.1)) return;
-      noise(0.03, 'lowpass', 700, 1, 0.045, 0);
+      if (playSample('hit', 0.09, 0.1, 100)) return;
+      noise(0.03, 'lowpass', 700, 1, 0.035, 0);
+    },
+    punch() {
+      if (playSample('punch', 0.11, 0.09, 105)) return;
+      noise(0.04, 'lowpass', 520, 1, 0.05, 0);
+    },
+    slingshot() {
+      if (playSample('slingshot', 0.12, 0.08, 120)) return;
+      tone(320, 0.08, 'triangle', 0.06, 680, 0);
+    },
+    magic() {
+      if (playSample('magic', 0.12, 0.07, 130)) return;
+      tone(520, 0.14, 'sine', 0.06, 880, 0);
+    },
+    shield() {
+      if (playSample('shield', 0.28, 0.04, 160)) return;
+      tone(420, 0.18, 'triangle', 0.1, 640, 0);
+      tone(840, 0.22, 'sine', 0.08, 960, 0.03);
+    },
+    teleport() {
+      if (playSample('teleport', 0.28, 0.05, 160)) return;
+      noise(0.22, 'bandpass', 420, 2, 0.12, 0, 2200);
+      tone(360, 0.2, 'sine', 0.08, 140, 0);
     },
     skill() {
-      noise(0.12, 'bandpass', 1000, 2, 0.1, 0, 2400);
-      tone(440, 0.16, 'triangle', 0.12, 660, 0);
+      if (playSample('magic', 0.22, 0.06, 140)) return;
+      noise(0.12, 'bandpass', 1000, 2, 0.08, 0, 2400);
+      tone(440, 0.16, 'triangle', 0.09, 660, 0);
     },
     laser() {
-      if (playSample('laser', 0.45, 0.05)) return;
-      tone(1400, 0.32, 'sawtooth', 0.08, 160, 0);
-      tone(980, 0.28, 'sine', 0.13, 240, 0.02);
-      noise(0.24, 'bandpass', 2800, 2.5, 0.12, 0, 600);
+      if (playSample('laser', 0.3, 0.04, 180)) return;
+      tone(1400, 0.32, 'sawtooth', 0.06, 160, 0);
+      tone(980, 0.28, 'sine', 0.1, 240, 0.02);
+      noise(0.24, 'bandpass', 2800, 2.5, 0.09, 0, 600);
     },
     poison() {
-      tone(190, 0.1, 'sine', 0.14, 340, 0);
-      tone(240, 0.09, 'sine', 0.13, 420, 0.09);
-      tone(170, 0.12, 'sine', 0.14, 300, 0.18);
-      noise(0.22, 'bandpass', 650, 3, 0.1, 0, 1100);
+      if (playSample('poison', 0.26, 0.05, 220)) return;
+      tone(190, 0.1, 'sine', 0.1, 340, 0);
+      tone(240, 0.09, 'sine', 0.09, 420, 0.09);
+      tone(170, 0.12, 'sine', 0.1, 300, 0.18);
+      noise(0.22, 'bandpass', 650, 3, 0.08, 0, 1100);
     },
     healZone() {
-      if (playSample('heal', 0.45, 0.03)) return;
+      if (playSample('heal', 0.26, 0.03, 220)) return;
       [523, 659, 784, 1046].forEach((f, i) => {
-        tone(f, 0.32, 'sine', 0.11, null, i * 0.06);
+        tone(f, 0.32, 'sine', 0.08, null, i * 0.06);
       });
     },
     jump() {
-      noise(0.2, 'bandpass', 500, 1.5, 0.14, 0, 2400);
-      tone(200, 0.16, 'sine', 0.08, 540, 0);
+      if (playSample('teleport', 0.24, 0.06, 140)) return;
+      noise(0.2, 'bandpass', 500, 1.5, 0.1, 0, 2400);
+      tone(200, 0.16, 'sine', 0.06, 540, 0);
     },
     slam() {
-      if (playSample('slam', 0.52, 0.05)) return;
-      tone(120, 0.32, 'sine', 0.26, 32, 0);
-      noise(0.25, 'lowpass', 520, 0.9, 0.24, 0, 90);
+      if (playSample('slam', 0.34, 0.05, 180)) return;
+      tone(120, 0.32, 'sine', 0.18, 32, 0);
+      noise(0.25, 'lowpass', 520, 0.9, 0.16, 0, 90);
     },
     slash() {
-      if (playSample('slash', 0.45, 0.08)) return;
-      noise(0.11, 'highpass', 1800, 1.4, 0.2, 0, 650);
-      tone(820, 0.09, 'sawtooth', 0.055, 190, 0);
+      if (playSample('slash', 0.16, 0.09, 105)) return;
+      noise(0.11, 'highpass', 1800, 1.4, 0.12, 0, 650);
+      tone(820, 0.09, 'sawtooth', 0.04, 190, 0);
     },
     kick() {
-      if (playSample('hit', 0.38, 0.08)) return;
-      tone(190, 0.1, 'sine', 0.2, 58, 0);
-      noise(0.06, 'bandpass', 950, 1.2, 0.18, 0);
+      if (playSample('punch', 0.22, 0.07, 130)) return;
+      tone(190, 0.1, 'sine', 0.14, 58, 0);
+      noise(0.06, 'bandpass', 950, 1.2, 0.12, 0);
     },
     fire() {
-      if (playSample('fire', 0.48, 0.06)) return;
-      noise(0.38, 'lowpass', 900, 0.8, 0.24, 0, 260);
-      tone(110, 0.28, 'sawtooth', 0.06, 65, 0);
+      if (playSample('fire', 0.3, 0.05, 180)) return;
+      noise(0.38, 'lowpass', 900, 0.8, 0.16, 0, 260);
+      tone(110, 0.28, 'sawtooth', 0.05, 65, 0);
     },
     rap() {
       // 808 beat drop (Flow Đánh Đổi / Hoảng Hốt)
