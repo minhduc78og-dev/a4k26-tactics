@@ -824,6 +824,13 @@ const ITEMS = {
   huyet_kiem: { id: 'huyet_kiem', name: 'Huyết Nhận Đỏ', icon: '🩸', img: 'assets/items/huyet_kiem.svg', desc: '+24 AD, +24% Hút máu', ad: 24, vamp: 0.24 },
   giap_gai: { id: 'giap_gai', name: 'Giáp Gai Phản Đòn', icon: '🧱', img: 'assets/items/giap_gai.svg', desc: '+48 Giáp, +160 Máu, phản 30 ST', hp: 160, armor: 48 },
   ao_choang_bang: { id: 'ao_choang_bang', name: 'Áo Choàng Băng Lam', icon: '🧥', img: 'assets/items/ao_choang_bang.svg', desc: '+28 Giáp, +25 Mana đầu, +18 AP', armor: 28, startMana: 25, ap: 18 },
+  quyen_truong_thien_than: { id: 'quyen_truong_thien_than', name: 'Quyền Trượng Thiên Thần', icon: '✨', img: 'assets/items/quyen_truong_thien_than.svg', desc: '+28 AP, +25 Mana đầu, +120 Máu', ap: 28, startMana: 25, hp: 120 },
+  bua_xanh: { id: 'bua_xanh', name: 'Bùa Lam Vĩnh Cửu', icon: '🔷', img: 'assets/items/bua_xanh.svg', desc: '+45 Mana đầu, +22 AP, +6 Mana/đòn', startMana: 45, ap: 22, bonusMana: 6 },
+  quyen_nang_phep: { id: 'quyen_nang_phep', name: 'Giáp Tinh Tú Pháp Thuật', icon: '🛡️', img: 'assets/items/quyen_nang_phep.svg', desc: '+24 AP, +24 Giáp, +140 Máu', ap: 24, armor: 24, hp: 140 },
+  quy_thu_morello: { id: 'quy_thu_morello', name: 'Sách Hắc Hỏa', icon: '📕', img: 'assets/items/quy_thu_morello.svg', desc: '+28 AP, +240 Máu, +10% Tốc đánh', ap: 28, hp: 240, as: 0.10 },
+  giap_tieu_than: { id: 'giap_tieu_than', name: 'Áo Choàng Bóng Đêm', icon: '🌑', img: 'assets/items/giap_tieu_than.svg', desc: '+24 AD, +28 Giáp, +12% Hút máu', ad: 24, armor: 28, vamp: 0.12 },
+  loi_the_ho_ve: { id: 'loi_the_ho_ve', name: 'Trái Tim Bảo Hộ', icon: '💚', img: 'assets/items/loi_the_ho_ve.svg', desc: '+260 Máu, +28 Mana đầu, +18 Giáp', hp: 260, startMana: 28, armor: 18 },
+  ao_choang_lua: { id: 'ao_choang_lua', name: 'Giáp Lửa Thái Dương', icon: '🔥', img: 'assets/items/ao_choang_lua.svg', desc: '+300 Máu, +32 Giáp, phản 30 ST', hp: 300, armor: 32 },
 
   // 6 Ấn Tộc/Hệ ghép từ Xẻng Vàng!
   an_wibu: { id: 'an_wibu', name: 'Ấn Anh Em Wibu', icon: '🌸', img: 'assets/items/an_wibu.svg', desc: '+20 AP, Tướng nhận thêm hệ Anh Em Wibu!', ap: 20, grantTrait: 'wibu' },
@@ -838,17 +845,30 @@ const ITEMS = {
 };
 
 const COMPONENT_KEYS = ['kiembp', 'gayphep', 'giapluoi', 'nuocmat', 'daimau', 'xeng'];
-const COMPLETED_KEYS = ['vo_cuc', 'mu_phu_thuy', 'giap_mau', 'cuong_dao', 'shojin', 'huyet_kiem', 'giap_gai', 'ao_choang_bang', 'an_wibu', 'an_gangster', 'an_ti_hon', 'an_ho_phap', 'an_phu_thuy', 'an_cau_thu'];
+const COMPLETED_KEYS = ['vo_cuc', 'mu_phu_thuy', 'giap_mau', 'cuong_dao', 'shojin', 'huyet_kiem', 'giap_gai', 'ao_choang_bang', 'quyen_truong_thien_than', 'bua_xanh', 'quyen_nang_phep', 'quy_thu_morello', 'giap_tieu_than', 'loi_the_ho_ve', 'ao_choang_lua', 'an_wibu', 'an_gangster', 'an_ti_hon', 'an_ho_phap', 'an_phu_thuy', 'an_cau_thu'];
 
 const ITEM_RECIPES = [
+  // Kiếm
   { a: 'kiembp', b: 'kiembp', result: 'vo_cuc' },
-  { a: 'gayphep', b: 'gayphep', result: 'mu_phu_thuy' },
-  { a: 'daimau', b: 'daimau', result: 'giap_mau' },
   { a: 'kiembp', b: 'gayphep', result: 'cuong_dao' },
+  { a: 'kiembp', b: 'giapluoi', result: 'giap_tieu_than' },
   { a: 'kiembp', b: 'nuocmat', result: 'shojin' },
   { a: 'kiembp', b: 'daimau', result: 'huyet_kiem' },
+  // Gậy Phép
+  { a: 'gayphep', b: 'gayphep', result: 'mu_phu_thuy' },
+  { a: 'gayphep', b: 'giapluoi', result: 'quyen_nang_phep' },
+  { a: 'gayphep', b: 'nuocmat', result: 'quyen_truong_thien_than' },
+  { a: 'gayphep', b: 'daimau', result: 'quy_thu_morello' },
+  // Giáp Sắt
   { a: 'giapluoi', b: 'giapluoi', result: 'giap_gai' },
   { a: 'giapluoi', b: 'nuocmat', result: 'ao_choang_bang' },
+  { a: 'giapluoi', b: 'daimau', result: 'ao_choang_lua' },
+  // Nước Mắt
+  { a: 'nuocmat', b: 'nuocmat', result: 'bua_xanh' },
+  { a: 'nuocmat', b: 'daimau', result: 'loi_the_ho_ve' },
+  // Đai Máu
+  { a: 'daimau', b: 'daimau', result: 'giap_mau' },
+  // Xẻng Vàng (6 Ấn)
   { a: 'xeng', b: 'gayphep', result: 'an_wibu' },
   { a: 'xeng', b: 'kiembp', result: 'an_gangster' },
   { a: 'xeng', b: 'daimau', result: 'an_ti_hon' },

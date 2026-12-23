@@ -1921,22 +1921,49 @@ function drawUnit(x, y, def, stars, team, hpPct, manaPct, shieldPct, scale = 1, 
   ctx.translate(x, y);
   ctx.scale(scale * starScale, scale * starScale);
 
-  // Subtle shadow
+  const now = performance.now();
+  const bob = Math.sin(now * 0.0042 + x * 0.04) * 1.8;
+
+  // Grounded 2.5D contact shadow on the stone hex
   ctx.beginPath();
-  ctx.ellipse(0, R - 2, R * 0.85, 9, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.ellipse(0, R * 0.62, R * 0.92, 11, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
   ctx.fill();
+
+  // 2.5D Extruded Metallic Pedestal Base (anchors champion onto the board!)
+  const baseGrad = ctx.createLinearGradient(-R, 0, R, 0);
+  if (stars === 3) {
+    baseGrad.addColorStop(0, '#92400e'); baseGrad.addColorStop(0.5, '#fef08a'); baseGrad.addColorStop(1, '#b45309');
+  } else if (stars === 2) {
+    baseGrad.addColorStop(0, '#334155'); baseGrad.addColorStop(0.5, '#e0f2fe'); baseGrad.addColorStop(1, '#475569');
+  } else {
+    baseGrad.addColorStop(0, '#1e293b'); baseGrad.addColorStop(0.5, '#64748b'); baseGrad.addColorStop(1, '#0f172a');
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, R * 0.52, R * 0.86, 10, 0, 0, Math.PI * 2);
+  ctx.fillStyle = baseGrad;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, R * 0.42, R * 0.86, 9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = team === 'player' ? 'rgba(14, 165, 233, 0.45)' : 'rgba(232, 121, 249, 0.42)';
+  ctx.fill();
+  ctx.strokeStyle = stars === 3 ? '#fef08a' : stars === 2 ? '#bae6fd' : 'rgba(148, 163, 184, 0.7)';
+  ctx.lineWidth = stars === 3 ? 2.2 : 1.5;
+  ctx.stroke();
+
+  // Elevate miniature portrait slightly above its 2.5D pedestal with subtle breathing motion
+  ctx.translate(0, -6 + bob);
 
   // Upgraded star aura halo (2★ shimmering silver, 3★ radiant gold!)
   if (stars >= 2) {
-    const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.09;
+    const pulse = 1 + Math.sin(now * 0.006) * 0.09;
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, (R + 4) * pulse, 0, Math.PI * 2);
     ctx.strokeStyle = stars === 3 ? 'rgba(253, 224, 71, 0.92)' : 'rgba(186, 230, 253, 0.72)';
     ctx.lineWidth = stars === 3 ? 3.5 : 2;
     ctx.shadowColor = stars === 3 ? '#facc15' : '#38bdf8';
-    ctx.shadowBlur = stars === 3 ? 16 : 9;
+    ctx.shadowBlur = stars === 3 ? 18 : 10;
     ctx.stroke();
     ctx.restore();
   }
@@ -2244,35 +2271,46 @@ function drawRowTag(text, y, color) {
 }
 
 function drawArenaHex(x, y, r, isPlayer, ts, row, col) {
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i - Math.PI / 6;
-    const hx = x + r * Math.cos(a);
-    const hy = y + r * Math.sin(a);
-    if (i === 0) ctx.moveTo(hx, hy);
-    else ctx.lineTo(hx, hy);
-  }
-  ctx.closePath();
+  const traceHex = (ox, oy, rad) => {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const hx = ox + rad * Math.cos(a);
+      const hy = oy + rad * Math.sin(a) * 0.92;
+      if (i === 0) ctx.moveTo(hx, hy);
+      else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
+  };
 
-  // Engraved stone tile
+  // 2.5D extruded stone bevel skirt underneath every hex (anchors grid onto courtyard!)
+  traceHex(x, y + 6, r);
+  ctx.fillStyle = isPlayer ? 'rgba(8, 36, 62, 0.58)' : 'rgba(46, 12, 68, 0.56)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Top face of carved 2.5D stone tile
+  traceHex(x, y, r);
   const g = ctx.createLinearGradient(x, y - r, x, y + r);
   if (isPlayer) {
-    g.addColorStop(0, 'rgba(125, 211, 252, 0.16)');
-    g.addColorStop(1, 'rgba(14, 116, 144, 0.22)');
+    g.addColorStop(0, 'rgba(125, 211, 252, 0.22)');
+    g.addColorStop(1, 'rgba(14, 116, 144, 0.28)');
   } else {
-    g.addColorStop(0, 'rgba(244, 114, 182, 0.13)');
-    g.addColorStop(1, 'rgba(126, 34, 206, 0.2)');
+    g.addColorStop(0, 'rgba(244, 114, 182, 0.18)');
+    g.addColorStop(1, 'rgba(126, 34, 206, 0.26)');
   }
   ctx.fillStyle = g;
   ctx.fill();
 
-  // Soft outer glow + crisp inner rune line
+  // Soft outer glow + crisp inner rune rim
   const shimmer = 0.35 + Math.sin(ts * 0.002 + row * 0.6 + col * 0.4) * 0.12;
-  ctx.strokeStyle = isPlayer ? `rgba(56, 189, 248, ${shimmer * 0.5})` : `rgba(232, 121, 249, ${shimmer * 0.45})`;
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = isPlayer ? `rgba(56, 189, 248, ${shimmer * 0.55})` : `rgba(232, 121, 249, ${shimmer * 0.5})`;
+  ctx.lineWidth = 3.5;
   ctx.stroke();
-  ctx.strokeStyle = isPlayer ? `rgba(186, 230, 253, ${shimmer + 0.25})` : `rgba(251, 207, 232, ${shimmer + 0.15})`;
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = isPlayer ? `rgba(224, 242, 254, ${shimmer + 0.3})` : `rgba(251, 207, 232, ${shimmer + 0.22})`;
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 }
 
@@ -2879,39 +2917,69 @@ function gameLoop(ts) {
     }
   }
 
-  // Draw shockwaves & explosive combat spark particles!
+  // Additive glowing shockwaves & velocity-streaked magic spark bursts!
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
   for (let i = fxShockwaves.length - 1; i >= 0; i--) {
     const sw = fxShockwaves[i];
     sw.life -= dt;
     if (sw.life <= 0) { fxShockwaves.splice(i, 1); continue; }
     const p = 1 - sw.life / sw.maxLife;
-    ctx.save();
-    ctx.globalAlpha = (1 - p) * 0.85;
+    const rad = sw.r + (sw.maxR - sw.r) * (1 - Math.pow(1 - p, 2.2));
+    // Core bloom flash on first frame
+    if (p < 0.35) {
+      const fl = ctx.createRadialGradient(sw.x, sw.y, 0, sw.x, sw.y, rad * 0.7);
+      fl.addColorStop(0, '#ffffff');
+      fl.addColorStop(0.4, sw.color);
+      fl.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = (1 - p / 0.35) * 0.65;
+      ctx.fillStyle = fl;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, rad * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Outer colored shockwave ring
+    ctx.globalAlpha = (1 - p) * 0.9;
     ctx.strokeStyle = sw.color;
-    ctx.lineWidth = 4 * (1 - p) + 1;
+    ctx.lineWidth = 5 * (1 - p) + 1;
     ctx.beginPath();
-    ctx.arc(sw.x, sw.y, sw.r + (sw.maxR - sw.r) * p, 0, Math.PI * 2);
+    ctx.ellipse(sw.x, sw.y, rad, rad * 0.72, 0, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.restore();
+    // Crisp white inner energy ring
+    ctx.globalAlpha = (1 - p) * 0.7;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(sw.x, sw.y, rad * 0.82, rad * 0.59, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
   for (let i = fxParticles.length - 1; i >= 0; i--) {
     const pt = fxParticles[i];
     pt.life -= dt;
     if (pt.life <= 0) { fxParticles.splice(i, 1); continue; }
+    const prevX = pt.x, prevY = pt.y;
     pt.x += pt.vx * dt;
     pt.y += pt.vy * dt;
-    pt.vx *= 0.94;
-    pt.vy *= 0.94;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-    ctx.fillStyle = pt.color;
-    ctx.shadowColor = pt.color;
-    ctx.shadowBlur = 8;
+    pt.vy += 120 * dt; // subtle gravity arc
+    pt.vx *= 0.95;
+    pt.vy *= 0.95;
+    const alpha = Math.max(0, pt.life / pt.maxLife);
+    // Glowing spark streak
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = pt.color;
+    ctx.lineWidth = pt.size * 0.9;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(pt.x, pt.y, pt.size * (pt.life / pt.maxLife + 0.3), 0, Math.PI * 2);
+    ctx.moveTo(prevX, prevY);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+    // Bright white hot tip
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.size * 0.45 * alpha, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
   }
+  ctx.restore();
 
   ctx.restore();
   requestAnimationFrame(gameLoop);
