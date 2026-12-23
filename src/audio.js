@@ -4,6 +4,45 @@ const AudioSFX = (() => {
   let ctx = null;
   let noiseBuf = null;
   let enabled = true;
+  const sfxBuffers = {};
+  const SFX_FILES = {
+    coin: 'assets/sfx/coin.mp3',
+    craft: 'assets/sfx/craft.mp3',
+    fire: 'assets/sfx/fire.mp3',
+    heal: 'assets/sfx/heal.mp3',
+    hit: 'assets/sfx/hit.mp3',
+    laser: 'assets/sfx/laser.mp3',
+    slam: 'assets/sfx/slam.mp3',
+    slash: 'assets/sfx/slash.mp3'
+  };
+
+  function preloadSamples() {
+    if (!ctx) return;
+    Object.entries(SFX_FILES).forEach(([key, url]) => {
+      if (sfxBuffers[key] !== undefined) return;
+      sfxBuffers[key] = null; // mark loading
+      fetch(url)
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(buf => buf ? ctx.decodeAudioData(buf) : null)
+        .then(decoded => { if (decoded) sfxBuffers[key] = decoded; })
+        .catch(() => { /* file:// or offline fallback keeps synth */ });
+    });
+  }
+
+  function playSample(key, vol = 0.42, jitter = 0.06) {
+    if (!enabled) return false;
+    init();
+    if (!ctx || !sfxBuffers[key]) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = sfxBuffers[key];
+    src.playbackRate.value = 1 + (Math.random() * 2 - 1) * jitter;
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    src.connect(g);
+    g.connect(ctx.destination);
+    src.start(0);
+    return true;
+  }
 
   function init() {
     if (!ctx) {
@@ -18,6 +57,7 @@ const AudioSFX = (() => {
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      preloadSamples();
     }
   }
 
@@ -100,8 +140,9 @@ const AudioSFX = (() => {
       noise(0.025, 'highpass', 2400, 1, 0.05, 0);
     },
 
-    // Crisp metallic coin clink
+    // Crisp metallic coin clink (Freesound CC0 + synth fallback)
     coin() {
+      if (playSample('coin', 0.45, 0.04)) return;
       tone(1976, 0.06, 'sine', 0.14, null, 0);
       tone(2637, 0.22, 'sine', 0.12, null, 0.045);
       tone(3951, 0.14, 'sine', 0.05, null, 0.045);
@@ -146,8 +187,9 @@ const AudioSFX = (() => {
       tone(1760, 0.2, 'sine', 0.13, null, 0.11);
     },
 
-    // Blacksmith anvil craft!
+    // Blacksmith anvil craft! (Freesound CC0 + synth fallback)
     craft() {
+      if (playSample('craft', 0.5, 0.03)) return;
       noise(0.05, 'bandpass', 2200, 2.5, 0.2, 0);
       tone(880, 0.32, 'triangle', 0.18, 660, 0);
       tone(1760, 0.42, 'sine', 0.14, null, 0.02);
@@ -177,9 +219,9 @@ const AudioSFX = (() => {
       tone(1046, 0.85, 'sine', 0.21, null, 0.46);
     },
 
-    // Distinct combat skill SFX!
+    // Distinct combat skill SFX (Real Freesound CC0 samples + synth fallback!)
     hit() {
-      // Very subtle punch tick (low vol)
+      if (playSample('hit', 0.16, 0.1)) return;
       noise(0.03, 'lowpass', 700, 1, 0.045, 0);
     },
     skill() {
@@ -187,46 +229,44 @@ const AudioSFX = (() => {
       tone(440, 0.16, 'triangle', 0.12, 660, 0);
     },
     laser() {
-      // Sci-fi piercing laser beam (Gojo / Gemini)
+      if (playSample('laser', 0.45, 0.05)) return;
       tone(1400, 0.32, 'sawtooth', 0.08, 160, 0);
       tone(980, 0.28, 'sine', 0.13, 240, 0.02);
       noise(0.24, 'bandpass', 2800, 2.5, 0.12, 0, 600);
     },
     poison() {
-      // Bubbling toxic acid puddle (Cật Mủ)
       tone(190, 0.1, 'sine', 0.14, 340, 0);
       tone(240, 0.09, 'sine', 0.13, 420, 0.09);
       tone(170, 0.12, 'sine', 0.14, 300, 0.18);
       noise(0.22, 'bandpass', 650, 3, 0.1, 0, 1100);
     },
     healZone() {
-      // Shimmering sanctuary bells (Được Cute)
+      if (playSample('heal', 0.45, 0.03)) return;
       [523, 659, 784, 1046].forEach((f, i) => {
         tone(f, 0.32, 'sine', 0.11, null, i * 0.06);
       });
     },
     jump() {
-      // Airy assassin leap whoosh
       noise(0.2, 'bandpass', 500, 1.5, 0.14, 0, 2400);
       tone(200, 0.16, 'sine', 0.08, 540, 0);
     },
     slam() {
-      // Ground-shaking heavy slam (Hùng Robot / Saitama / Thắng Lắm)
+      if (playSample('slam', 0.52, 0.05)) return;
       tone(120, 0.32, 'sine', 0.26, 32, 0);
       noise(0.25, 'lowpass', 520, 0.9, 0.24, 0, 90);
     },
     slash() {
-      // Sharp blade whip (Yakuza / Sát Thủ / Itachi)
+      if (playSample('slash', 0.45, 0.08)) return;
       noise(0.11, 'highpass', 1800, 1.4, 0.2, 0, 650);
       tone(820, 0.09, 'sawtooth', 0.055, 190, 0);
     },
     kick() {
-      // Leather soccer ball thwack (Iquefe / Pepe / Bò Húc)
+      if (playSample('hit', 0.38, 0.08)) return;
       tone(190, 0.1, 'sine', 0.2, 58, 0);
       noise(0.06, 'bandpass', 950, 1.2, 0.18, 0);
     },
     fire() {
-      // Roaring flamethrower burst (Được Goku)
+      if (playSample('fire', 0.48, 0.06)) return;
       noise(0.38, 'lowpass', 900, 0.8, 0.24, 0, 260);
       tone(110, 0.28, 'sawtooth', 0.06, 65, 0);
     },

@@ -3414,3 +3414,93 @@ body {
   background: linear-gradient(90deg, #d97706, #fef08a, #f59e0b);
   color: #451a03;
 }
+
+/* =====================================================================
+   PRO1: REAL GAME-CLIENT LOBBY + SLEEK HUD POLISH (PC & MOBILE!)
+   ===================================================================== */
+.game-client-card {
+  max-width: 720px !important;
+  padding: 22px 26px !important;
+  gap: 14px !important;
+}
+.gc-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  background: rgba(10, 14, 30, 0.65);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+.gc-emblem {
+  width: 74px;
+  height: 74px;
+  border-radius: 18px;
+  object-fit: cover;
+  border: 2.5px solid #fde047;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.5);
+  flex-shrink: 0;
+}
+.gc-title-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.gc-title-col .menu-title {
+  font-size: 28px !important;
+  margin: 0 !important;
+}
+.gc-title-col .menu-sub {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+}
+
+/* Sleek glass HUD & Bench polish */
+#top-hud {
+  background: linear-gradient(180deg, rgba(11, 15, 28, 0.96), rgba(15, 23, 42, 0.88)) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1.5px solid rgba(96, 165, 250, 0.25) !important;
+}
+.side-panel {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(11, 15, 28, 0.92)) !important;
+  border: 1px solid rgba(96, 165, 250, 0.22) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 680px) {
+  .gc-hero-row {
+    padding: 9px 12px;
+    gap: 10px;
+  }
+  .gc-emblem {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+  }
+  .gc-title-col .menu-title {
+    font-size: 20px !important;
+  }
+  .gc-title-col .menu-badge {
+    font-size: 9.5px !important;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .game-client-card {
+    padding: 12px 16px !important;
+    gap: 8px !important;
+  }
+  .gc-hero-row {
+    padding: 7px 10px;
+  }
+  .gc-emblem {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }
+  .gc-title-col .menu-title {
+    font-size: 18px !important;
+  }
+}

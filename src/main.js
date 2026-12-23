@@ -107,24 +107,30 @@ const starPillars = [];
 // Active star-up light pillars on bench: { uid: { stars, expiresAt } }
 const benchPillars = {};
 
-// === GEOMETRY ===
+// === 2.5D PERSPECTIVE GEOMETRY ===
+function getRowDepth(row) {
+  const t = Math.max(0, Math.min(1, row / (ROWS - 1)));
+  return { t, pScale: 0.84 + t * 0.28 };
+}
+
 function hexToPixel(row, col) {
-  const w = Math.sqrt(3) * HEX_R;
-  const h = 1.5 * HEX_R;
+  const { t, pScale } = getRowDepth(row);
+  const w = Math.sqrt(3) * HEX_R * pScale;
   const offset = (row % 2 === 1) ? w / 2 : 0;
-  return {
-    x: BOARD_OFFSET_X + col * w + offset + 35,
-    y: BOARD_OFFSET_Y + row * h + 25
-  };
+  // Center 7 columns around canvas midpoint (480px) with true 2.5D trapezoid narrowing!
+  const relCol = col - 3.25;
+  const x = 480 + relCol * w + offset;
+  const y = 78 + row * 47 * (0.88 + t * 0.14);
+  return { x, y, pScale };
 }
 
 function pixelToHex(px, py) {
   let best = null;
-  let bestDist = HEX_R * 0.95;
+  let bestDist = HEX_R * 1.08;
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const center = hexToPixel(r, c);
-      const d = Math.hypot(px - center.x, py - center.y);
+      const d = Math.hypot(px - center.x, (py - center.y) / 0.82);
       if (d < bestDist) {
         bestDist = d;
         best = { row: r, col: c };
@@ -1916,10 +1922,12 @@ function drawHex(x, y, r, fill, stroke) {
 
 function drawUnit(x, y, def, stars, team, hpPct, manaPct, shieldPct, scale = 1, isSelected = false, isStunned = false, hitFlash = 0, isBurning = false, items = []) {
   const starScale = stars === 3 ? 1.18 : stars === 2 ? 1.08 : 1.0;
-  const R = 27;
+  // Subtle 2.5D depth scaling based on board Y position!
+  const depthScale = Math.max(0.84, Math.min(1.12, 0.84 + ((y - 78) / 360) * 0.28));
+  const R = 26;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(scale * starScale, scale * starScale);
+  ctx.scale(scale * starScale * depthScale, scale * starScale * depthScale);
 
   const now = performance.now();
   const bob = Math.sin(now * 0.0042 + x * 0.04) * 1.8;
@@ -1954,18 +1962,19 @@ function drawUnit(x, y, def, stars, team, hpPct, manaPct, shieldPct, scale = 1, 
   // Elevate miniature portrait slightly above its 2.5D pedestal with subtle breathing motion
   ctx.translate(0, -6 + bob);
 
-  // Upgraded star aura halo (2★ shimmering silver, 3★ radiant gold!)
+  // Upgraded star aura halo (2★ shimmering silver, 3★ radiant gold — fast zero-shadowBlur!)
   if (stars >= 2) {
-    const pulse = 1 + Math.sin(now * 0.006) * 0.09;
-    ctx.save();
+    const pulse = 1 + Math.sin(now * 0.006) * 0.08;
     ctx.beginPath();
-    ctx.arc(0, 0, (R + 4) * pulse, 0, Math.PI * 2);
-    ctx.strokeStyle = stars === 3 ? 'rgba(253, 224, 71, 0.92)' : 'rgba(186, 230, 253, 0.72)';
-    ctx.lineWidth = stars === 3 ? 3.5 : 2;
-    ctx.shadowColor = stars === 3 ? '#facc15' : '#38bdf8';
-    ctx.shadowBlur = stars === 3 ? 18 : 10;
+    ctx.arc(0, 0, (R + 5) * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = stars === 3 ? 'rgba(253, 224, 71, 0.35)' : 'rgba(186, 230, 253, 0.28)';
+    ctx.lineWidth = stars === 3 ? 7 : 5;
     ctx.stroke();
-    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(0, 0, (R + 3.5) * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = stars === 3 ? 'rgba(253, 224, 71, 0.92)' : 'rgba(186, 230, 253, 0.78)';
+    ctx.lineWidth = stars === 3 ? 2.8 : 1.8;
+    ctx.stroke();
   }
 
   // Selection ring
@@ -2276,19 +2285,20 @@ function drawArenaHex(x, y, r, isPlayer, ts, row, col) {
     for (let i = 0; i < 6; i++) {
       const a = (Math.PI / 3) * i - Math.PI / 6;
       const hx = ox + rad * Math.cos(a);
-      const hy = oy + rad * Math.sin(a) * 0.92;
+      // True 2.5D foreshortened perspective hex!
+      const hy = oy + rad * Math.sin(a) * 0.78;
       if (i === 0) ctx.moveTo(hx, hy);
       else ctx.lineTo(hx, hy);
     }
     ctx.closePath();
   };
 
-  // 2.5D extruded stone bevel skirt underneath every hex (anchors grid onto courtyard!)
+  // 2.5D extruded stone bevel skirt underneath every hex
   traceHex(x, y + 6, r);
-  ctx.fillStyle = isPlayer ? 'rgba(8, 36, 62, 0.58)' : 'rgba(46, 12, 68, 0.56)';
+  ctx.fillStyle = isPlayer ? 'rgba(8, 36, 62, 0.62)' : 'rgba(46, 12, 68, 0.6)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.4;
   ctx.stroke();
 
   // Top face of carved 2.5D stone tile
@@ -2321,22 +2331,24 @@ const fxParticles = [];
 const fxShockwaves = [];
 let fxShake = 0;
 
-window.triggerJuice = function (x, y, color = '#fde047', count = 12, shake = 0, ring = true) {
-  if (shake > fxShake) fxShake = shake;
-  if (ring) {
-    fxShockwaves.push({ x, y, r: 8, maxR: 54 + count * 1.4, color, life: 0.42, maxLife: 0.42 });
+window.triggerJuice = function (x, y, color = '#fde047', count = 12, shake = 0, ring = true, kind = 'burst') {
+  if (shake > fxShake) fxShake = Math.min(8, shake);
+  if (ring && fxShockwaves.length < 16) {
+    fxShockwaves.push({ x, y, r: 8, maxR: 52 + count * 1.3, color, life: 0.4, maxLife: 0.4, kind });
   }
-  for (let i = 0; i < count; i++) {
+  const n = Math.min(count, Math.max(0, 90 - fxParticles.length));
+  for (let i = 0; i < n; i++) {
     const ang = Math.random() * Math.PI * 2;
-    const spd = 70 + Math.random() * 190;
+    const spd = 75 + Math.random() * 195;
     fxParticles.push({
       x, y,
       vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd,
-      size: 2 + Math.random() * 3.5,
+      vy: Math.sin(ang) * spd - (kind === 'fire' ? 40 : 0),
+      size: 2.2 + Math.random() * 3.2,
       color,
-      life: 0.35 + Math.random() * 0.35,
-      maxLife: 0.7
+      kind,
+      life: 0.32 + Math.random() * 0.34,
+      maxLife: 0.66
     });
   }
 };
@@ -2558,7 +2570,11 @@ function drawWesternArena(ts) {
   ctx.fillRect(canvas.width - 56, 330, 20, 80);
 }
 
+let lastDmgRenderMs = 0;
 function renderDamageMeter(entities) {
+  const now = performance.now();
+  if (now - lastDmgRenderMs < 250) return;
+  lastDmgRenderMs = now;
   const container = document.getElementById('damage-meter');
   if (!container) return;
   const allies = entities.filter(e => e.team === 'player').sort((a, b) => b.damageDealt - a.damageDealt).slice(0, 5);
@@ -2599,11 +2615,11 @@ function gameLoop(ts) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawSpaceArena(ts);
 
-  // Carved stone hex tiles (4 rows enemy + 4 rows player = 8 rows x 7 cols)
+  // Carved stone hex tiles (true 2.5D perspective!)
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      const { x, y } = hexToPixel(r, c);
-      drawArenaHex(x, y, HEX_R - 2, r >= 4, ts, r, c);
+      const { x, y, pScale } = hexToPixel(r, c);
+      drawArenaHex(x, y, (HEX_R - 2) * pScale, r >= 4, ts, r, c);
     }
   }
 
@@ -2964,16 +2980,15 @@ function gameLoop(ts) {
     pt.vx *= 0.95;
     pt.vy *= 0.95;
     const alpha = Math.max(0, pt.life / pt.maxLife);
-    // Glowing spark streak
+    // Fast, crisp additive spark streak (no heavy shadowBlur per particle!)
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = pt.color;
-    ctx.lineWidth = pt.size * 0.9;
+    ctx.lineWidth = pt.size * 1.1;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(prevX, prevY);
     ctx.lineTo(pt.x, pt.y);
     ctx.stroke();
-    // Bright white hot tip
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(pt.x, pt.y, pt.size * 0.45 * alpha, 0, Math.PI * 2);
