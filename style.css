@@ -927,7 +927,10 @@ body {
   width: auto;
   height: auto;
   max-width: min(960px, 100%);
-  max-height: calc(100vh - 285px);
+  max-height: calc(100vh - 332px);
+}
+body:not(.is-mobile-land):has(#bottom-hud.shop-closed) #game-canvas {
+  max-height: calc(100vh - 246px);
 }
 
 .aug-bar {
@@ -1865,6 +1868,8 @@ body.is-mobile-land .aug-peek-btn { padding: 5px 14px; font-size: 11px; }
 
 /* BOTTOM HUD */
 #bottom-hud {
+  position: relative;
+  z-index: 20;
   height: 132px;
   background: rgba(11, 15, 25, 0.96);
   border-top: 1px solid var(--border-subtle);
@@ -1933,11 +1938,8 @@ body:not(.is-mobile-land) #bottom-hud.shop-closed #btn-toggle-shop {
   border-radius: 12px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
-body:not(.is-mobile-land) #bench-section {
-  position: relative;
-  z-index: 6;
-}
 body:not(.is-mobile-land) #main-area {
+  min-height: 0;
   padding-bottom: 4px;
 }
 
