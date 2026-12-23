@@ -1246,15 +1246,52 @@ function showInspector(unit, zone, benchIdx = null, forceOpen = false) {
   document.getElementById('insp-name').textContent = `${def.avatar} ${def.name} (${'★'.repeat(unit.stars)})`;
   document.getElementById('insp-cost').textContent = `${def.cost} 🪙`;
   document.getElementById('insp-pos').textContent = def.range === 1 ? '🛡️ Khuyên dùng: HÀNG TRƯỚC' : '🏹 Khuyên dùng: HÀNG SAU';
-  document.getElementById('insp-traits').textContent = def.traits.map(t => `${TRAITS[t].icon} ${TRAITS[t].name}`).join(' • ');
-  const mult = unit.stars === 1 ? 1 : unit.stars === 2 ? 1.8 : 3.2;
-  document.getElementById('insp-stats').innerHTML = `
-    <div>❤️ Máu: ${Math.round(def.hp * mult)}</div>
-    <div>⚔️ ST: ${Math.round(def.ad * mult)}</div>
-    <div>🛡️ Giáp: ${def.armor}</div>
-    <div>🎯 Tầm: ${def.range}</div>
-  `;
   const eq = unit.items || [];
+  let bonusHp = 0, bonusAd = 0, bonusArmor = 0, bonusAp = 0, bonusAs = 0, bonusCrit = 0, bonusVamp = 0, bonusMana = 0;
+  const grantedTraits = [];
+  eq.forEach(id => {
+    const it = ITEMS[id];
+    if (!it) return;
+    if (it.hp) bonusHp += it.hp;
+    if (it.ad) bonusAd += it.ad;
+    if (it.armor) bonusArmor += it.armor;
+    if (it.ap) bonusAp += it.ap;
+    if (it.as) bonusAs += it.as;
+    if (it.crit) bonusCrit += it.crit;
+    if (it.vamp) bonusVamp += it.vamp;
+    if (it.startMana) bonusMana += it.startMana;
+    if (it.grantTrait && !def.traits.includes(it.grantTrait) && TRAITS[it.grantTrait]) {
+      grantedTraits.push(TRAITS[it.grantTrait]);
+    }
+  });
+  const traitLabels = def.traits.map(t => `${TRAITS[t].icon} ${TRAITS[t].name}`);
+  grantedTraits.forEach(gt => traitLabels.push(`<span style="color:#fde047;">${gt.icon} ${gt.name} (Ấn)</span>`));
+  document.getElementById('insp-traits').innerHTML = traitLabels.join(' • ');
+
+  const is5g3s = def.cost === 5 && unit.stars === 3;
+  const mult = is5g3s ? 4.2 : (unit.stars === 1 ? 1 : unit.stars === 2 ? 1.65 : 2.6);
+  const baseHp = Math.round(def.hp * mult);
+  const baseAd = Math.round(def.ad * mult);
+  const baseArmor = def.armor;
+  const totalHp = baseHp + bonusHp;
+  const totalAd = baseAd + bonusAd;
+  const totalArmor = baseArmor + bonusArmor;
+  const fmtBonus = (v, suffix = '') => v > 0 ? ` <span style="color:#4ade80;font-weight:800;">(+${v}${suffix})</span>` : '';
+
+  const extraLines = [];
+  if (bonusAp > 0) extraLines.push(`<div>✨ AP: ${100 + bonusAp}${fmtBonus(bonusAp)}</div>`);
+  if (bonusAs > 0) extraLines.push(`<div>⚡ TĐ: +${Math.round(bonusAs * 100)}%</div>`);
+  if (bonusCrit > 0) extraLines.push(`<div>💥 CM: +${Math.round(bonusCrit * 100)}%</div>`);
+  if (bonusVamp > 0) extraLines.push(`<div>🩸 Hút máu: ${Math.round(bonusVamp * 100)}%</div>`);
+  if (bonusMana > 0) extraLines.push(`<div>💧 Mana đầu: ${(def.startMana || 0) + bonusMana}${fmtBonus(bonusMana)}</div>`);
+
+  document.getElementById('insp-stats').innerHTML = `
+    <div>❤️ Máu: ${totalHp}${fmtBonus(bonusHp)}</div>
+    <div>⚔️ ST: ${totalAd}${fmtBonus(bonusAd)}</div>
+    <div>🛡️ Giáp: ${totalArmor}${fmtBonus(bonusArmor)}</div>
+    <div>🎯 Tầm: ${def.range}</div>
+    ${extraLines.join('')}
+  `;
   document.getElementById('insp-items').innerHTML = eq.length
     ? `<div class="insp-item-row"><span style="color:#94a3b8;font-size:10.5px;">Đang lắp:</span>${eq.map(id => {
       const it = ITEMS[id];
