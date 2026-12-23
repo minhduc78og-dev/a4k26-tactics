@@ -838,6 +838,16 @@ function finishCombat(winner) {
   syncMyStateOnline();
 
   // Enter TFT lock-step wait barrier if playing online with multiple living human players!
+  // Keep surviving units standing right where the fight finished during the 5s wait!
+  state.postCombatEntities = state.combat
+    ? state.combat.entities.filter(e => e.alive).map(e => ({
+        x: e.x, y: e.y, def: e.def, stars: e.stars, team: e.team,
+        hpPct: Math.max(0, e.hp / e.maxHp),
+        manaPct: Math.max(0, e.mana / e.maxMana),
+        shieldPct: Math.max(0, e.shield / e.maxHp),
+        items: e.items || []
+      }))
+    : null;
   state.combat = null;
   state.lastWinner = winner;
   const aliveHumans = (typeof NetSync !== 'undefined' && NetSync.isConnected())
@@ -887,6 +897,8 @@ function advanceToNextRound() {
   state.phase = 'prep';
   state.prepTimer = 30;
   state.combat = null;
+  state.postCombatEntities = null;
+  if (typeof AudioSFX !== 'undefined' && AudioSFX.stopCombatSfx) AudioSFX.stopCombatSfx();
   state.lobby.forEach(p => { p.matchStatus = null; });
   refreshAllBotBoards();
   pickNextOpponent();
@@ -3008,10 +3020,16 @@ function gameLoop(ts) {
   } else if (state.phase === 'waiting_round') {
     state.waitRoundTimer = (state.waitRoundTimer ?? 10) - dt;
     updateClockUI();
-    for (const u of state.board) {
-      const def = CHAMPIONS.find(c => c.id === u.defId);
-      const { x, y } = hexToPixel(u.row, u.col);
-      drawUnit(x, y, def, u.stars, 'player', 1, def.startMana / def.maxMana, 0, 1, false, false, u.items || []);
+    if (state.postCombatEntities && state.postCombatEntities.length > 0) {
+      for (const e of state.postCombatEntities) {
+        drawUnit(e.x, e.y, e.def, e.stars, e.team, e.hpPct, e.manaPct, e.shieldPct, 1, false, false, 0, false, e.items);
+      }
+    } else {
+      for (const u of state.board) {
+        const def = CHAMPIONS.find(c => c.id === u.defId);
+        const { x, y } = hexToPixel(u.row, u.col);
+        drawUnit(x, y, def, u.stars, 'player', 1, def.startMana / def.maxMana, 0, 1, false, false, 0, false, u.items);
+      }
     }
     if (state.waitRoundTimer <= 0) {
       state.phase = 'post_combat';
@@ -3022,10 +3040,16 @@ function gameLoop(ts) {
   } else if (state.phase === 'post_combat') {
     state.postCombatTimer -= dt;
     updateClockUI();
-    for (const u of state.board) {
-      const def = CHAMPIONS.find(c => c.id === u.defId);
-      const { x, y } = hexToPixel(u.row, u.col);
-      drawUnit(x, y, def, u.stars, 'player', 1, def.startMana / def.maxMana, 0, 1, false, false, 0, false, u.items);
+    if (state.postCombatEntities && state.postCombatEntities.length > 0) {
+      for (const e of state.postCombatEntities) {
+        drawUnit(e.x, e.y, e.def, e.stars, e.team, e.hpPct, e.manaPct, e.shieldPct, 1, false, false, 0, false, e.items);
+      }
+    } else {
+      for (const u of state.board) {
+        const def = CHAMPIONS.find(c => c.id === u.defId);
+        const { x, y } = hexToPixel(u.row, u.col);
+        drawUnit(x, y, def, u.stars, 'player', 1, def.startMana / def.maxMana, 0, 1, false, false, 0, false, u.items);
+      }
     }
 
     if (state.postCombatTimer <= 0) {

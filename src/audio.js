@@ -7,6 +7,7 @@ const AudioSFX = (() => {
   let enabled = true;
   const sfxBuffers = {};
   const lastPlayMs = {};
+  const activeCombatSources = new Set();
   const SFX_FILES = {
     coin: 'assets/sfx/coin.mp3',
     craft: 'assets/sfx/craft.mp3',
@@ -37,10 +38,10 @@ const AudioSFX = (() => {
     });
   }
 
-  function playSample(key, vol = 0.24, jitter = 0.06, cooldownMs = 80) {
+  function playSample(key, vol = 0.24, jitter = 0.06, cooldownMs = 80, maxDurSec = null, isCombat = true) {
     if (!enabled) return false;
     const now = performance.now();
-    if (lastPlayMs[key] && (now - lastPlayMs[key]) < cooldownMs) return true; // smoothly swallow overlap spam
+    if (lastPlayMs[key] && (now - lastPlayMs[key]) < cooldownMs) return true;
     init();
     if (!ctx || !sfxBuffers[key]) return false;
     lastPlayMs[key] = now;
@@ -48,11 +49,35 @@ const AudioSFX = (() => {
     src.buffer = sfxBuffers[key];
     src.playbackRate.value = 1 + (Math.random() * 2 - 1) * jitter;
     const g = ctx.createGain();
-    g.gain.value = vol;
+    const t0 = ctx.currentTime;
+    g.gain.setValueAtTime(vol, t0);
     src.connect(g);
     g.connect(masterGain || ctx.destination);
-    src.start(0);
+    const entry = { src, g };
+    if (isCombat) activeCombatSources.add(entry);
+    src.onended = () => activeCombatSources.delete(entry);
+    src.start(t0);
+    if (maxDurSec && maxDurSec > 0.05) {
+      const fadeStart = Math.max(t0 + 0.02, t0 + maxDurSec - 0.08);
+      g.gain.setValueAtTime(vol, fadeStart);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + maxDurSec);
+      src.stop(t0 + maxDurSec + 0.02);
+    }
     return true;
+  }
+
+  function stopCombatSfx() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    activeCombatSources.forEach(entry => {
+      try {
+        entry.g.gain.cancelScheduledValues(t);
+        entry.g.gain.setValueAtTime(Math.max(0.0005, entry.g.gain.value), t);
+        entry.g.gain.exponentialRampToValueAtTime(0.0005, t + 0.22);
+        entry.src.stop(t + 0.25);
+      } catch (e) {}
+    });
+    activeCombatSources.clear();
   }
 
   function init() {
@@ -161,6 +186,7 @@ const AudioSFX = (() => {
     isBgmOn() { return bgmOn; },
     toggle() { enabled = !enabled; return enabled; },
     isEnabled() { return enabled; },
+    stopCombatSfx,
 
     // Tactile wooden UI click
     click() {
@@ -247,79 +273,81 @@ const AudioSFX = (() => {
       tone(1046, 0.85, 'sine', 0.21, null, 0.46);
     },
 
-    // Cohesive, balanced combat SFX (soft background basic attacks, clear impactful skills!)
+    // Cohesive, balanced combat SFX (tightly duration-synced to each visual effect!)
     hit() {
-      if (playSample('hit', 0.09, 0.1, 100)) return;
+      if (playSample('hit', 0.09, 0.1, 100, 0.14)) return;
       noise(0.03, 'lowpass', 700, 1, 0.035, 0);
     },
     punch() {
-      if (playSample('punch', 0.11, 0.09, 105)) return;
+      if (playSample('punch', 0.11, 0.09, 105, 0.18)) return;
       noise(0.04, 'lowpass', 520, 1, 0.05, 0);
     },
     slingshot() {
-      if (playSample('slingshot', 0.12, 0.08, 120)) return;
+      if (playSample('slingshot', 0.12, 0.08, 120, 0.22)) return;
       tone(320, 0.08, 'triangle', 0.06, 680, 0);
     },
     magic() {
-      if (playSample('magic', 0.12, 0.07, 130)) return;
+      if (playSample('magic', 0.12, 0.07, 130, 0.24)) return;
       tone(520, 0.14, 'sine', 0.06, 880, 0);
     },
     shield() {
-      if (playSample('shield', 0.28, 0.04, 160)) return;
+      if (playSample('shield', 0.28, 0.04, 160, 0.45)) return;
       tone(420, 0.18, 'triangle', 0.1, 640, 0);
       tone(840, 0.22, 'sine', 0.08, 960, 0.03);
     },
     teleport() {
-      if (playSample('teleport', 0.28, 0.05, 160)) return;
+      if (playSample('teleport', 0.26, 0.05, 160, 0.45)) return;
       noise(0.22, 'bandpass', 420, 2, 0.12, 0, 2200);
       tone(360, 0.2, 'sine', 0.08, 140, 0);
     },
     skill() {
-      if (playSample('magic', 0.22, 0.06, 140)) return;
+      if (playSample('magic', 0.2, 0.06, 140, 0.34)) return;
       noise(0.12, 'bandpass', 1000, 2, 0.08, 0, 2400);
       tone(440, 0.16, 'triangle', 0.09, 660, 0);
     },
     laser() {
-      if (playSample('laser', 0.3, 0.04, 180)) return;
+      // Tightly cut at 0.42s so the laser sound ENDS cleanly right as the beam fades!
+      if (playSample('laser', 0.3, 0.04, 180, 0.42)) return;
       tone(1400, 0.32, 'sawtooth', 0.06, 160, 0);
       tone(980, 0.28, 'sine', 0.1, 240, 0.02);
       noise(0.24, 'bandpass', 2800, 2.5, 0.09, 0, 600);
     },
     poison() {
-      if (playSample('poison', 0.26, 0.05, 220)) return;
+      if (playSample('poison', 0.22, 0.05, 220, 0.55)) return;
       tone(190, 0.1, 'sine', 0.1, 340, 0);
       tone(240, 0.09, 'sine', 0.09, 420, 0.09);
       tone(170, 0.12, 'sine', 0.1, 300, 0.18);
       noise(0.22, 'bandpass', 650, 3, 0.08, 0, 1100);
     },
     healZone() {
-      if (playSample('heal', 0.26, 0.03, 220)) return;
+      if (playSample('heal', 0.24, 0.03, 220, 0.55)) return;
       [523, 659, 784, 1046].forEach((f, i) => {
         tone(f, 0.32, 'sine', 0.08, null, i * 0.06);
       });
     },
     jump() {
-      if (playSample('teleport', 0.24, 0.06, 140)) return;
+      if (playSample('teleport', 0.22, 0.06, 140, 0.38)) return;
       noise(0.2, 'bandpass', 500, 1.5, 0.1, 0, 2400);
       tone(200, 0.16, 'sine', 0.06, 540, 0);
     },
     slam() {
-      if (playSample('slam', 0.34, 0.05, 180)) return;
+      if (playSample('slam', 0.34, 0.05, 180, 0.5)) return;
       tone(120, 0.32, 'sine', 0.18, 32, 0);
       noise(0.25, 'lowpass', 520, 0.9, 0.16, 0, 90);
     },
     slash() {
-      if (playSample('slash', 0.16, 0.09, 105)) return;
+      if (playSample('slash', 0.16, 0.09, 105, 0.24)) return;
       noise(0.11, 'highpass', 1800, 1.4, 0.12, 0, 650);
       tone(820, 0.09, 'sawtooth', 0.04, 190, 0);
     },
     kick() {
-      if (playSample('punch', 0.22, 0.07, 130)) return;
+      if (playSample('punch', 0.22, 0.07, 130, 0.24)) return;
       tone(190, 0.1, 'sine', 0.14, 58, 0);
       noise(0.06, 'bandpass', 950, 1.2, 0.12, 0);
     },
     fire() {
-      if (playSample('fire', 0.3, 0.05, 180)) return;
+      // Punchy 0.42s flame burst synced to the fire breath beam (no dragging tail!)
+      if (playSample('fire', 0.3, 0.05, 180, 0.42)) return;
       noise(0.38, 'lowpass', 900, 0.8, 0.16, 0, 260);
       tone(110, 0.28, 'sawtooth', 0.05, 65, 0);
     },
