@@ -1047,12 +1047,25 @@ const ITEMS = {
   an_phu_thuy: { id: 'an_phu_thuy', name: 'Ấn Phù Thủy', icon: '🔮', img: 'assets/items/an_phu_thuy.svg', desc: '+20 Mana đầu, +18 AP, Tướng nhận thêm hệ Phù Thủy!', startMana: 20, ap: 18, grantTrait: 'phu_thuy' },
   an_cau_thu: { id: 'an_cau_thu', name: 'Ấn Sân Cỏ', icon: '⚽', img: 'assets/items/an_cau_thu.svg', desc: '+25% Tốc đánh, +14 AD, Tướng nhận thêm hệ Sân Cỏ!', as: 0.25, ad: 14, grantTrait: 'cau_thu' },
 
+  // 10 Ấn Tộc/Hệ rớt từ quái vòng muộn (PvE X.7 / Boss!)
+  an_cyberpunk: { id: 'an_cyberpunk', name: 'Ấn Cyberpunk', icon: '⚡', img: 'assets/items/an_cyberpunk.svg', isLootEmblem: true, desc: '+20% TĐ, +20 AP, Tướng nhận thêm hệ Cyberpunk!', as: 0.20, ap: 20, grantTrait: 'cyberpunk' },
+  an_phun_lua: { id: 'an_phun_lua', name: 'Ấn Saiyan', icon: '🔥', img: 'assets/items/an_phun_lua.svg', isLootEmblem: true, desc: '+20 AP, +18 AD, Tướng nhận thêm hệ Saiyan!', ap: 20, ad: 18, grantTrait: 'phun_lua' },
+  an_ky_yeu: { id: 'an_ky_yeu', name: 'Ấn Kỷ Yếu Đoàn', icon: '📸', img: 'assets/items/an_ky_yeu.svg', isLootEmblem: true, desc: '+180 Máu, +18 Giáp, Tướng nhận thêm hệ Kỷ Yếu Đoàn!', hp: 180, armor: 18, grantTrait: 'ky_yeu' },
+  an_doanh_nhan: { id: 'an_doanh_nhan', name: 'Ấn Đế Chế', icon: '💼', img: 'assets/items/an_doanh_nhan.svg', isLootEmblem: true, desc: '+160 Máu, +15 AD, Tướng nhận thêm hệ Đế Chế!', hp: 160, ad: 15, grantTrait: 'doanh_nhan' },
+  an_sat_thu: { id: 'an_sat_thu', name: 'Ấn Sát Thủ', icon: '🗡️', img: 'assets/items/an_sat_thu.svg', isLootEmblem: true, desc: '+18 AD, +20% Chí mạng, Tướng nhận thêm hệ Sát Thủ!', ad: 18, crit: 0.20, grantTrait: 'sat_thu' },
+  an_dau_si: { id: 'an_dau_si', name: 'Ấn Đấu Sĩ', icon: '🥊', img: 'assets/items/an_dau_si.svg', isLootEmblem: true, desc: '+240 Máu, +12 AD, Tướng nhận thêm hệ Đấu Sĩ!', hp: 240, ad: 12, grantTrait: 'dau_si' },
+  an_vien_kich: { id: 'an_vien_kich', name: 'Ấn Thiện Xạ', icon: '🏹', img: 'assets/items/an_vien_kich.svg', isLootEmblem: true, desc: '+20% TĐ, +16 AD, Tướng nhận thêm hệ Thiện Xạ!', as: 0.20, ad: 16, grantTrait: 'vien_kich' },
+  an_bao_thu: { id: 'an_bao_thu', name: 'Ấn Báo Thủ', icon: '💣', img: 'assets/items/an_bao_thu.svg', isLootEmblem: true, desc: '+180 Máu, +18 AP, Tướng nhận thêm hệ Báo Thủ!', hp: 180, ap: 18, grantTrait: 'bao_thu' },
+  an_cu_dem: { id: 'an_cu_dem', name: 'Ấn Cú Đêm', icon: '🦉', img: 'assets/items/an_cu_dem.svg', isLootEmblem: true, desc: '+20% TĐ, +18 Mana đầu, Tướng nhận thêm hệ Cú Đêm!', as: 0.20, startMana: 18, grantTrait: 'cu_dem' },
+  an_mom_chua: { id: 'an_mom_chua', name: 'Ấn Mõm Chúa', icon: '📢', img: 'assets/items/an_mom_chua.svg', isLootEmblem: true, desc: '+160 Máu, +16 AP, Tướng nhận thêm hệ Mõm Chúa!', hp: 160, ap: 16, grantTrait: 'mom_chua' },
+
   // Dụng cụ tháo đồ (tặng mỗi 3 vòng giao tranh PvP!)
   gang_thao_do: { id: 'gang_thao_do', name: 'Găng Tháo Đồ', icon: '🧤', img: 'assets/items/gang_thao_do.svg', desc: 'Dùng lên tướng để tháo toàn bộ trang bị trả về kho (Tiêu hao 1 lần).', isRemover: true }
 };
 
 const COMPONENT_KEYS = ['kiembp', 'gayphep', 'giapluoi', 'nuocmat', 'daimau', 'xeng'];
 const COMPLETED_KEYS = ['vo_cuc', 'mu_phu_thuy', 'giap_mau', 'cuong_dao', 'shojin', 'huyet_kiem', 'giap_gai', 'ao_choang_bang', 'quyen_truong_thien_than', 'bua_xanh', 'quyen_nang_phep', 'quy_thu_morello', 'giap_tieu_than', 'loi_the_ho_ve', 'ao_choang_lua', 'an_wibu', 'an_gangster', 'an_ti_hon', 'an_ho_phap', 'an_phu_thuy', 'an_cau_thu'];
+const EMBLEM_KEYS = ['an_wibu', 'an_gangster', 'an_ti_hon', 'an_ho_phap', 'an_phu_thuy', 'an_cau_thu', 'an_cyberpunk', 'an_phun_lua', 'an_ky_yeu', 'an_doanh_nhan', 'an_sat_thu', 'an_dau_si', 'an_vien_kich', 'an_bao_thu', 'an_cu_dem', 'an_mom_chua'];
 
 const ITEM_RECIPES = [
   // Kiếm
@@ -1097,27 +1110,43 @@ function getBestItems(def) {
   return ['shojin', 'mu_phu_thuy', 'an_wibu', 'cuong_dao', 'vo_cuc', 'giap_mau'];
 }
 
-// === LÕI CÔNG NGHỆ (AUGMENTS: BẠC / VÀNG / KIM CƯƠNG — CÂN BẰNG) ===
+// === LÕI CÔNG NGHỆ (30 AUGMENTS TFT: 10 BẠC / 10 VÀNG / 10 KIM CƯƠNG) ===
 const AUGMENTS = {
   silver: [
     { id: 's_gold', tier: 'silver', name: 'Đổ Xăng Vừa Đủ', icon: '🪙', desc: 'Nhận ngay +6 Vàng để xoay bài đầu trận.' },
     { id: 's_hp', tier: 'silver', name: 'Tập Gym Cơ Bản', icon: '💪', desc: 'Toàn bộ tướng của bạn nhận +120 Máu tối đa.' },
+    { id: 's_as', tier: 'silver', name: 'Uống Trà Sữa', icon: '🧋', desc: 'Toàn đội nhận +12% Tốc đánh.' },
     { id: 's_wibu', tier: 'silver', name: 'Hội Wibu Tập Sự', icon: '🌸', desc: 'Nhận 1 Ấn Anh Em Wibu và 1 Hùng Ngủ Gật.' },
-    { id: 's_items', tier: 'silver', name: 'Túi Đồ Nghề', icon: '🎒', desc: 'Nhận 1 Ngọn Giáo Shojin và 1 Găng Tháo Đồ.' },
-    { id: 's_as', tier: 'silver', name: 'Uống Trà Sữa', icon: '🧋', desc: 'Toàn đội nhận +10% Tốc đánh.' }
+    { id: 's_items', tier: 'silver', name: 'Túi Đồ Nghề', icon: '🎒', desc: 'Nhận 1 Mảnh Giáp Sắt, 1 Giọt Lệ Mana và 1 Găng Tháo Đồ.' },
+    { id: 's_stand', tier: 'silver', name: 'Đoàn Kết I', icon: '🔗', desc: 'Mỗi Tộc/Hệ đang kích hoạt tăng +7 AD & +7 AP cho toàn đội!' },
+    { id: 's_team_hp', tier: 'silver', name: 'Đa Hệ Bền Bỉ I', icon: '🛡️', desc: 'Mỗi Tộc/Hệ đang kích hoạt tăng +55 Máu tối đa cho toàn đội!' },
+    { id: 's_solo', tier: 'silver', name: 'Dị Biệt I', icon: '🐺', desc: 'Tướng KHÔNG kích hoạt Tộc/Hệ nào nhận +220 Máu & +22% Tốc đánh!' },
+    { id: 's_start_mana', tier: 'silver', name: 'Nạp Đầy Pin', icon: '🔋', desc: 'Toàn đội khởi đầu giao tranh với +20 Mana.' },
+    { id: 's_component', tier: 'silver', name: 'Túi Mảnh Khởi Nghiệp', icon: '🧩', desc: 'Nhận ngẫu nhiên 2 Mảnh trang bị và +3 Vàng.' }
   ],
   gold: [
     { id: 'g_rich', tier: 'gold', name: 'Bao Trà Đá', icon: '🍻', desc: 'Nhận ngay +12 Vàng và +10% Tốc đánh toàn đội.' },
-    { id: 'g_dmg', tier: 'gold', name: 'Đấm Bốc Hạng Trung', icon: '🥊', desc: 'Toàn đội nhận +15 Sát thương (AD) và +15 Phép (AP).' },
-    { id: 'g_shield', tier: 'gold', name: 'Bảo Kê Kỷ Yếu', icon: '📸', desc: 'Đầu trận toàn đội nhận thêm +180 Lá chắn.' },
-    { id: 'g_heal', tier: 'gold', name: 'Hút Máu Dị Giới', icon: '🩸', desc: 'Toàn đội nhận +12% Hút máu toàn phần.' },
-    { id: 'g_duoc', tier: 'gold', name: 'Triệu Hồi Ok Man', icon: '💗', desc: 'Nhận ngay 1 Được Cute 2 sao và +4 Vàng.' }
+    { id: 'g_dmg', tier: 'gold', name: 'Đấm Bốc Hạng Trung', icon: '🥊', desc: 'Toàn đội nhận +16 Sát thương (AD) và +16 Phép (AP).' },
+    { id: 'g_shield', tier: 'gold', name: 'Bảo Kê Kỷ Yếu', icon: '📸', desc: 'Đầu trận toàn đội nhận thêm +200 Lá chắn.' },
+    { id: 'g_heal', tier: 'gold', name: 'Hút Máu Dị Giới', icon: '🩸', desc: 'Toàn đội nhận +13% Hút máu toàn phần.' },
+    { id: 'g_duoc', tier: 'gold', name: 'Triệu Hồi Ok Man', icon: '💗', desc: 'Nhận ngay 1 Được Cute 2 sao và +4 Vàng.' },
+    { id: 'g_stand', tier: 'gold', name: 'Đoàn Kết II', icon: '⚔️', desc: 'Mỗi Tộc/Hệ đang kích hoạt tăng +14 AD & +14 AP cho toàn đội!' },
+    { id: 'g_fortress', tier: 'gold', name: 'Pháo Đài Đa Hệ', icon: '🏰', desc: 'Mỗi Tộc/Hệ đang kích hoạt tăng +90 Máu & +8 Giáp cho toàn đội!' },
+    { id: 'g_solo', tier: 'gold', name: 'Dị Biệt II', icon: '🥷', desc: 'Tướng KHÔNG kích hoạt Tộc/Hệ nào nhận +380 Máu & +38% Tốc đánh!' },
+    { id: 'g_xp_rush', tier: 'gold', name: 'Học Bá Tăng Tốc', icon: '📚', desc: 'Nhận ngay +16 XP & tự động +2 XP mỗi đầu vòng mới!' },
+    { id: 'g_cyber_pack', tier: 'gold', name: 'Gói Đặc Vụ Neon', icon: '⚡', desc: 'Nhận 1 Crimson-Mech Hùng, 1 Đai Sinh Lực và +4 Vàng!' }
   ],
   prismatic: [
-    { id: 'p_crown', tier: 'prismatic', name: 'Vương Miện Wibu', icon: '👑', desc: '+1 mốc Anh Em Wibu vĩnh viễn & nhận 1 Ấn Wibu!' },
+    { id: 'p_crown', tier: 'prismatic', name: 'Vương Miện Wibu', icon: '👑', desc: '+1 mốc Anh Em Wibu vĩnh viễn & nhận 1 Ấn Anh Em Wibu!' },
     { id: 'p_slot', tier: 'prismatic', name: 'Thần Tài Gõ Cửa', icon: '💎', desc: 'Tăng +1 giới hạn đội hình trên sân & nhận +12 Vàng!' },
-    { id: 'p_nova', tier: 'prismatic', name: 'Siêu Tân Tinh', icon: '🌟', desc: 'Toàn đội +25% Tốc đánh, +25 AP và +12% Hút máu!' },
-    { id: 'p_items', tier: 'prismatic', name: 'Kho Báu Hoàng Gia', icon: '⚔️', desc: 'Nhận 1 Kiếm Vô Cực, 1 Mũ Phù Thủy và +8 Vàng!' }
+    { id: 'p_nova', tier: 'prismatic', name: 'Siêu Tân Tinh', icon: '🌟', desc: 'Toàn đội +28% Tốc đánh, +28 AP và +14% Hút máu!' },
+    { id: 'p_items', tier: 'prismatic', name: 'Kho Báu Hoàng Gia', icon: '🏆', desc: 'Nhận Đại Kiếm Hoàng Kim, Mũ Tinh Tú Tím và +8 Vàng!' },
+    { id: 'p_stand', tier: 'prismatic', name: 'Đoàn Kết III (Kim Cương)', icon: '✨', desc: 'Mỗi Tộc/Hệ đang kích hoạt tăng +24 AD, +24 AP & +8% TĐ toàn đội!' },
+    { id: 'p_omni_trait', tier: 'prismatic', name: 'Thần Binh Bách Tộc', icon: '🐉', desc: 'Mỗi Tộc/Hệ đang kích hoạt tăng +140 Máu, +14 Giáp & +3% Hút máu toàn đội!' },
+    { id: 'p_solo', tier: 'prismatic', name: 'Độc Cô Cầu Bại', icon: '🔥', desc: 'Tướng KHÔNG kích hoạt Tộc/Hệ nào nhận +650 Máu, +60% TĐ & +35 AD!' },
+    { id: 'p_crit', tier: 'prismatic', name: 'Chí Mạng Tuyệt Đối', icon: '🎯', desc: 'Toàn đội nhận +35% Tỉ lệ Chí mạng & +22 AD!' },
+    { id: 'p_mana_storm', tier: 'prismatic', name: 'Bão Năng Lượng', icon: '🌀', desc: 'Toàn đội +45 Mana đầu trận & +8 Mana mỗi đòn đánh!' },
+    { id: 'p_xp_king', tier: 'prismatic', name: 'Đại Học Thần Tốc', icon: '🚀', desc: 'Nhận ngay +28 XP, +10 Vàng & tự động +4 XP mỗi đầu vòng mới!' }
   ]
 };
 

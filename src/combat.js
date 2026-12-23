@@ -61,11 +61,12 @@ class CombatEngine {
     const spawnCol = (team === 'enemy' && unit.row >= 4) ? (6 - unit.col) : unit.col;
     const pos = this.hexToPixel(spawnRow, spawnCol);
 
-    let maxHp = Math.round(def.hp * starMult);
-    let ad = Math.round(def.ad * starMult);
+    const pveScale = unit.pveScale || 1;
+    let maxHp = Math.round(def.hp * starMult * pveScale);
+    let ad = Math.round(def.ad * starMult * (1 + (pveScale - 1) * 0.72));
     let ap = 100; // base 100% spell power
-    let armor = def.armor;
-    let as = def.as;
+    let armor = def.armor + (unit.pveScale ? Math.round((unit.pveScale - 1) * 28) : 0);
+    let as = def.as * (unit.pveScale ? (1 + Math.min(0.65, (unit.pveScale - 1) * 0.25)) : 1);
     let crit = 0.1;
     let vamp = 0;
     let dodge = 0;
@@ -92,15 +93,47 @@ class CombatEngine {
       if (itemId === 'giap_gai') hasBramble = true;
     });
 
-    // Apply Augments for both player and bots!
+    // Apply Augments for both player and bots (including TFT trait-scaling & Built Different!)
     const augs = team === 'player' ? this.playerAugments : this.enemyAugments;
+    const activeTraitCount = Object.keys(TRAITS).reduce((n, tid) => {
+      return n + ((traits[tid] || 0) >= TRAITS[tid].milestones[0] ? 1 : 0);
+    }, 0);
+    const unitHasActiveTrait = (def.traits || []).some(tid => {
+      return TRAITS[tid] && (traits[tid] || 0) >= TRAITS[tid].milestones[0];
+    });
+
+    // Silver augments
     if (augs.includes('s_hp')) maxHp += 120;
-    if (augs.includes('s_as')) as *= 1.10;
+    if (augs.includes('s_as')) as *= 1.12;
+    if (augs.includes('s_start_mana')) startMana += 20;
+    if (augs.includes('s_stand')) { ad += activeTraitCount * 7; ap += activeTraitCount * 7; }
+    if (augs.includes('s_team_hp')) { maxHp += activeTraitCount * 55; }
+    if (augs.includes('s_solo') && !unitHasActiveTrait) { maxHp += 220; as *= 1.22; }
+
+    // Gold augments
     if (augs.includes('g_rich')) as *= 1.10;
-    if (augs.includes('g_dmg')) { ad += 15; ap += 15; }
-    if (augs.includes('g_shield')) shield += 180;
-    if (augs.includes('g_heal')) vamp += 0.12;
-    if (augs.includes('p_nova')) { as *= 1.25; ap += 25; vamp += 0.12; }
+    if (augs.includes('g_dmg')) { ad += 16; ap += 16; }
+    if (augs.includes('g_shield')) shield += 200;
+    if (augs.includes('g_heal')) vamp += 0.13;
+    if (augs.includes('g_stand')) { ad += activeTraitCount * 14; ap += activeTraitCount * 14; }
+    if (augs.includes('g_fortress')) { maxHp += activeTraitCount * 90; armor += activeTraitCount * 8; }
+    if (augs.includes('g_solo') && !unitHasActiveTrait) { maxHp += 380; as *= 1.38; }
+
+    // Prismatic augments
+    if (augs.includes('p_nova')) { as *= 1.28; ap += 28; vamp += 0.14; }
+    if (augs.includes('p_stand')) {
+      ad += activeTraitCount * 24;
+      ap += activeTraitCount * 24;
+      as *= (1 + activeTraitCount * 0.08);
+    }
+    if (augs.includes('p_omni_trait')) {
+      maxHp += activeTraitCount * 140;
+      armor += activeTraitCount * 14;
+      vamp += activeTraitCount * 0.03;
+    }
+    if (augs.includes('p_solo') && !unitHasActiveTrait) { maxHp += 650; as *= 1.60; ad += 35; }
+    if (augs.includes('p_crit')) { crit += 0.35; ad += 22; }
+    if (augs.includes('p_mana_storm')) { startMana += 45; bonusMana += 8; }
 
     // Passives on spawn
     if (def.passive === 'duoc_dodge_15') dodge += 0.15;

@@ -8,7 +8,10 @@ const BOARD_OFFSET_Y = 30;
 
 const PVE_ROUNDS = new Set([1, 2, 3]);
 function isPveRound(r) {
-  return PVE_ROUNDS.has(r) || (r % 7 === 0);
+  if (PVE_ROUNDS.has(r)) return true;
+  if (r <= 7) return false;
+  const sub = ((r - 1) % 7) + 1;
+  return sub >= 5; // Every stage 2+ ends with 3 PvE monster rounds (X.5, X.6, X.7)!
 }
 function formatStage(r) {
   const stage = Math.min(7, Math.floor((r - 1) / 7) + 1);
@@ -43,7 +46,7 @@ const state = {
   streak: 0,
   bench: Array(8).fill(null),
   board: [], // { uid, defId, stars, row, col, items: [] }
-  itemBag: ['vo_cuc', 'gang_thao_do'], // starter item + 1 remover!
+  itemBag: [], // No starting items — earn from PvE & augments!
   selectedItemIdx: null,
   augments: [],
   shop: [],
@@ -161,7 +164,7 @@ function initGame(customMembers = null) {
   state.streak = 0;
   state.bench = Array(8).fill(null);
   state.board = [];
-  state.itemBag = ['kiembp', 'gayphep', 'gang_thao_do'];
+  state.itemBag = [];
   state.selectedItemIdx = null;
   state.augments = [];
   state.shopLocked = false;
@@ -567,31 +570,59 @@ function computeTraits(units, isPlayer = false) {
 }
 
 function generatePveMonsters() {
+  const stage = Math.min(7, Math.floor((state.round - 1) / 7) + 1);
+  const sub = ((state.round - 1) % 7) + 1;
   if (state.round === 1) {
     return [
-      { uid: 'm1', defId: 'mob_linh', stars: 1, row: 2, col: 2 },
-      { uid: 'm2', defId: 'mob_linh', stars: 1, row: 2, col: 4 }
+      { uid: 'm1', defId: 'mob_linh', stars: 1, row: 2, col: 2, pveScale: 1.0 },
+      { uid: 'm2', defId: 'mob_linh', stars: 1, row: 2, col: 4, pveScale: 1.0 }
     ];
   }
   if (state.round === 2) {
     return [
-      { uid: 'm1', defId: 'mob_linh', stars: 1, row: 2, col: 2 },
-      { uid: 'm2', defId: 'mob_soi', stars: 1, row: 2, col: 3 },
-      { uid: 'm3', defId: 'mob_linh', stars: 1, row: 2, col: 4 }
+      { uid: 'm1', defId: 'mob_linh', stars: 1, row: 2, col: 2, pveScale: 1.1 },
+      { uid: 'm2', defId: 'mob_soi', stars: 1, row: 2, col: 3, pveScale: 1.05 },
+      { uid: 'm3', defId: 'mob_linh', stars: 1, row: 2, col: 4, pveScale: 1.1 }
     ];
   }
   if (state.round === 3) {
     return [
-      { uid: 'm1', defId: 'mob_soi', stars: 1, row: 2, col: 2 },
-      { uid: 'm2', defId: 'mob_soi', stars: 1, row: 2, col: 4 },
-      { uid: 'm3', defId: 'mob_linh', stars: 1, row: 1, col: 3 }
+      { uid: 'm1', defId: 'mob_soi', stars: 1, row: 2, col: 2, pveScale: 1.15 },
+      { uid: 'm2', defId: 'mob_soi', stars: 1, row: 2, col: 4, pveScale: 1.15 },
+      { uid: 'm3', defId: 'mob_linh', stars: 2, row: 1, col: 3, pveScale: 1.1 }
     ];
   }
-  return [
-    { uid: 'm1', defId: 'mob_rong', stars: state.round >= 10 ? 2 : 1, row: 1, col: 3 },
-    { uid: 'm2', defId: 'mob_soi', stars: 2, row: 2, col: 2 },
-    { uid: 'm3', defId: 'mob_soi', stars: 2, row: 2, col: 4 }
+
+  // Late-game TFT-style 3-wave PvE (X.5 scout pack -> X.6 elite wolves -> X.7 Elder Dragon Boss!)
+  const sc = 1 + (stage - 2) * 0.42 + (sub - 5) * 0.16;
+  if (sub === 5) {
+    return [
+      { uid: 'm1', defId: 'mob_linh', stars: stage >= 4 ? 3 : 2, row: 2, col: 1, pveScale: sc },
+      { uid: 'm2', defId: 'mob_soi', stars: stage >= 5 ? 3 : 2, row: 2, col: 3, pveScale: sc },
+      { uid: 'm3', defId: 'mob_linh', stars: stage >= 4 ? 3 : 2, row: 2, col: 5, pveScale: sc },
+      { uid: 'm4', defId: 'mob_soi', stars: stage >= 4 ? 2 : 1, row: 1, col: 2, pveScale: sc }
+    ];
+  }
+  if (sub === 6) {
+    return [
+      { uid: 'm1', defId: 'mob_soi', stars: stage >= 4 ? 3 : 2, row: 2, col: 1, pveScale: sc },
+      { uid: 'm2', defId: 'mob_soi', stars: stage >= 4 ? 3 : 2, row: 2, col: 3, pveScale: sc },
+      { uid: 'm3', defId: 'mob_soi', stars: stage >= 4 ? 3 : 2, row: 2, col: 5, pveScale: sc },
+      { uid: 'm4', defId: 'mob_linh', stars: stage >= 3 ? 3 : 2, row: 1, col: 2, pveScale: sc },
+      { uid: 'm5', defId: 'mob_linh', stars: stage >= 3 ? 3 : 2, row: 1, col: 4, pveScale: sc }
+    ];
+  }
+  // sub === 7: Boss wave (Dragon + Elite Guard!)
+  const list = [
+    { uid: 'm1', defId: 'mob_rong', stars: stage >= 5 ? 3 : 2, row: 1, col: 3, pveScale: sc * 1.18 },
+    { uid: 'm2', defId: 'mob_soi', stars: stage >= 4 ? 3 : 2, row: 2, col: 1, pveScale: sc },
+    { uid: 'm3', defId: 'mob_soi', stars: stage >= 4 ? 3 : 2, row: 2, col: 5, pveScale: sc },
+    { uid: 'm4', defId: 'mob_linh', stars: stage >= 3 ? 3 : 2, row: 2, col: 3, pveScale: sc }
   ];
+  if (stage >= 4) {
+    list.push({ uid: 'm5', defId: 'mob_rong', stars: 2, row: 0, col: 1, pveScale: sc * 0.92 });
+  }
+  return list;
 }
 
 function refreshAllBotBoards() {
@@ -730,24 +761,52 @@ function finishCombat(winner) {
     state.lobby[0].matchStatus = 'win';
     if (isPve) {
       AudioSFX.pickup();
+      const sub = ((state.round - 1) % 7) + 1;
       if (state.round <= 3) {
-        // Early PvE drops 2 small components!
+        // Stage 1 (1.1–1.3): 2 small components each round!
         const c1 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
         const c2 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
         state.itemBag.push(c1, c2);
         pushToast(`🎁 Rớt 2 mảnh: ${ITEMS[c1].name} & ${ITEMS[c2].name}`, 'star');
-      } else {
-        // Late PvE drops completed item + chance for free champion!
+      } else if (sub === 5) {
+        // Late wave 1 (X.5): 2 components + bonus gold
+        const c1 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
+        const c2 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
+        state.itemBag.push(c1, c2);
+        state.gold += 2;
+        pushToast(`🎁 Quái ${formatStage(state.round)} rớt 2 mảnh + 2🪙!`, 'star');
+      } else if (sub === 6) {
+        // Late wave 2 (X.6): 1 completed item + 35% champion drop
         const big = COMPLETED_KEYS[Math.floor(Math.random() * COMPLETED_KEYS.length)];
         state.itemBag.push(big);
         pushToast(`🎁 Rớt đồ lớn: ${ITEMS[big].name}!`, 'star');
-        if (Math.random() < 0.5) {
+        if (Math.random() < 0.35) {
           const emptyIdx = state.bench.findIndex(x => x === null);
           if (emptyIdx !== -1) {
             const availPool = CHAMPIONS.filter(c => isChampUnlocked(c));
             const champ = availPool[Math.floor(Math.random() * availPool.length)] || CHAMPIONS[0];
             state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: champ.id, stars: 1, items: [] };
             pushToast(`🎉 Quái rơi tướng: ${champ.short}!`, 'level');
+          }
+        }
+      } else {
+        // Boss wave (X.7): 1 completed item + 45% Trait Emblem + 55% champion drop!
+        const big = COMPLETED_KEYS[Math.floor(Math.random() * COMPLETED_KEYS.length)];
+        state.itemBag.push(big);
+        let msg = `🐉 Boss rớt: ${ITEMS[big].name}`;
+        if (Math.random() < 0.45 && typeof EMBLEM_KEYS !== 'undefined') {
+          const emb = EMBLEM_KEYS[Math.floor(Math.random() * EMBLEM_KEYS.length)];
+          state.itemBag.push(emb);
+          msg += ` + ${ITEMS[emb].name}!`;
+        }
+        pushToast(msg, 'star');
+        if (Math.random() < 0.55) {
+          const emptyIdx = state.bench.findIndex(x => x === null);
+          if (emptyIdx !== -1) {
+            const availPool = CHAMPIONS.filter(c => isChampUnlocked(c));
+            const champ = availPool[Math.floor(Math.random() * availPool.length)] || CHAMPIONS[0];
+            state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: champ.id, stars: 1, items: [] };
+            pushToast(`🎉 Boss rơi tướng: ${champ.short}!`, 'level');
           }
         }
       }
@@ -906,11 +965,14 @@ function advanceToNextRound() {
   const pTraits = computeTraits(state.board, true);
   const interest = Math.min(5, Math.floor(state.gold / 10));
   const streakBonus = Math.abs(state.streak) >= 4 ? 2 : Math.abs(state.streak) >= 2 ? 1 : 0;
-  const doanhNhanBonus = pTraits.doanh_nhan >= 4 ? 3 : pTraits.doanh_nhan >= 2 ? 1 : 0;
+  const doanhNhanBonus = pTraits.doanh_nhan >= 7 ? 6 : pTraits.doanh_nhan >= 4 ? 3 : pTraits.doanh_nhan >= 2 ? 1 : 0;
   state.gold += 4 + interest + streakBonus + doanhNhanBonus;
 
   if (state.level < 10) {
-    state.xp += 2;
+    let xpGain = 2;
+    if (state.augments.includes('g_xp_rush')) xpGain += 2;
+    if (state.augments.includes('p_xp_king')) xpGain += 4;
+    state.xp += xpGain;
     while (state.level < 10 && state.xp >= XP_TO_LEVEL[state.level]) {
       state.xp -= XP_TO_LEVEL[state.level];
       state.level++;
@@ -965,7 +1027,9 @@ function openAugmentModal(tier) {
 function renderAugmentModal() {
   const modal = document.getElementById('augment-modal');
   const titleMap = { silver: '🥈 LÕI BẠC', gold: '🥇 LÕI VÀNG', prismatic: '💎 LÕI KIM CƯƠNG' };
-  document.getElementById('aug-title').textContent = titleMap[augCurrentTier];
+  const curTraits = computeTraits(state.board, true);
+  const activeCount = Object.keys(TRAITS).reduce((n, tid) => n + ((curTraits[tid] || 0) >= TRAITS[tid].milestones[0] ? 1 : 0), 0);
+  document.getElementById('aug-title').textContent = `${titleMap[augCurrentTier]} • Đang kích ${activeCount} Hệ`;
   const timerEl = document.getElementById('aug-timer');
   if (timerEl) timerEl.textContent = `⏱️ ${Math.max(0, Math.ceil(augTimer))}s`;
 
@@ -1005,12 +1069,39 @@ function renderAugmentModal() {
   });
 }
 
+function grantAugmentXp(amount) {
+  if (state.level >= 10) return;
+  state.xp += amount;
+  while (state.level < 10 && state.xp >= XP_TO_LEVEL[state.level]) {
+    state.xp -= XP_TO_LEVEL[state.level];
+    state.level++;
+    if (state.lobby[0]) state.lobby[0].level = state.level;
+    announceEvent(`⬆️ ${state.playerName} đã lên Cấp ${state.level}!`, 'level');
+  }
+}
+
 function applyAugment(aug) {
   state.augments.push(aug.id);
   AudioSFX.starUp();
   if (aug.id === 's_gold') state.gold += 6;
-  if (aug.id === 's_items') { state.itemBag.push('shojin', 'gang_thao_do'); }
+  if (aug.id === 's_items') { state.itemBag.push('giapluoi', 'nuocmat', 'gang_thao_do'); }
+  if (aug.id === 's_component') {
+    const c1 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
+    const c2 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
+    state.itemBag.push(c1, c2);
+    state.gold += 3;
+  }
   if (aug.id === 'g_rich') state.gold += 12;
+  if (aug.id === 'g_xp_rush') grantAugmentXp(16);
+  if (aug.id === 'g_cyber_pack') {
+    state.gold += 4;
+    state.itemBag.push('daimau');
+    const emptyIdx = state.bench.findIndex(x => x === null);
+    if (emptyIdx !== -1) {
+      state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: 'cyber_hung', stars: 1, items: [] };
+      checkStarUp('cyber_hung');
+    }
+  }
   if (aug.id === 'g_duoc') {
     state.gold += 4;
     const emptyIdx = state.bench.findIndex(x => x === null);
@@ -1029,15 +1120,62 @@ function applyAugment(aug) {
   if (aug.id === 'p_crown') state.itemBag.push('an_wibu');
   if (aug.id === 'p_slot') { state.bonusSlots += 1; state.gold += 12; }
   if (aug.id === 'p_items') { state.itemBag.push('vo_cuc', 'mu_phu_thuy'); state.gold += 8; }
+  if (aug.id === 'p_xp_king') { state.gold += 10; grantAugmentXp(28); }
 }
 
 function showEndModal(victory) {
   saveMatchRecord(victory);
   const modal = document.getElementById('end-modal');
-  document.getElementById('end-title').textContent = victory ? '🏆 TOP 1 HUYỀN THOẠI!' : '💀 BAY MÀU RỒI!';
+  const allAugs = [...AUGMENTS.silver, ...AUGMENTS.gold, ...AUGMENTS.prismatic];
+  // Sync local player board & augments into lobby[0] before rendering final standings!
+  if (state.lobby[0]) {
+    state.lobby[0].hp = state.hp;
+    state.lobby[0].level = state.level;
+    state.lobby[0].board = state.board.slice();
+    state.lobby[0].augments = state.augments.slice();
+  }
+  const sorted = state.lobby.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0));
+  const myRank = Math.max(1, sorted.findIndex(p => p.isMe) + 1);
+
+  document.getElementById('end-title').textContent = victory
+    ? '🏆 TOP 1 HUYỀN THOẠI!'
+    : `🏁 HẠNG #${myRank} — BAY MÀU RỒI!`;
   document.getElementById('end-subtitle').textContent = victory
-    ? `Bạn đã thống trị bàn cờ ở Vòng ${formatStage(state.round)}!`
-    : `Bạn dừng bước ở Vòng ${formatStage(state.round)}. Roll lại làm ván mới nào!`;
+    ? `Bạn đã thống trị bàn cờ A4K26 ở Vòng ${formatStage(state.round)}!`
+    : `Dừng bước ở Vòng ${formatStage(state.round)} — xem tổng kết đội hình cả 8 nhà bên dưới!`;
+
+  const summary = document.getElementById('end-summary');
+  if (summary) {
+    summary.innerHTML = sorted.map((p, idx) => {
+      const rank = idx + 1;
+      const rankCls = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : 'rn';
+      const augsHtml = (p.augments || []).slice(0, 3).map(aid => {
+        const a = allAugs.find(x => x.id === aid);
+        if (!a) return '';
+        return `<span class="es-aug ${a.tier}" title="${a.name}: ${a.desc}">${a.icon}</span>`;
+      }).join('');
+      const boardArr = Array.isArray(p.board) ? p.board : [];
+      const unitsHtml = boardArr.slice(0, 10).map(u => {
+        const d = CHAMPIONS.find(c => c.id === u.defId);
+        if (!d) return '';
+        const st = '★'.repeat(u.stars || 1);
+        return `<div class="es-unit cost-${d.cost}" title="${d.name} (${st})">
+          <img src="${d.sprite || ''}" alt="${d.short}" loading="lazy" />
+          <span class="es-stars">${st}</span>
+        </div>`;
+      }).join('') || `<span class="es-empty">—</span>`;
+
+      return `<div class="es-row ${p.isMe ? 'me' : ''}">
+        <div class="es-rank ${rankCls}">#${rank}</div>
+        <div class="es-avt">${p.avatar || '🐉'}</div>
+        <div class="es-meta">
+          <div class="es-name">${p.name}${p.isMe ? ' <span>(Bạn)</span>' : ''}</div>
+          <div class="es-sub">Lv.${p.level || 2} • ❤️ ${p.hp || 0} ${augsHtml ? `<span class="es-augs">${augsHtml}</span>` : ''}</div>
+        </div>
+        <div class="es-units">${unitsHtml}</div>
+      </div>`;
+    }).join('');
+  }
   modal.classList.remove('hidden');
 }
 
@@ -1911,6 +2049,11 @@ function renderBench() {
 function renderShop() {
   const container = document.getElementById('shop-cards');
   container.innerHTML = '';
+  const boardTraits = new Set();
+  state.board.forEach(u => {
+    const bd = CHAMPIONS.find(c => c.id === u.defId);
+    if (bd) bd.traits.forEach(t => boardTraits.add(t));
+  });
   state.shop.forEach((item, idx) => {
     const def = CHAMPIONS.find(c => c.id === item.defId);
     const c1 = countCopies(def.id, 1);
@@ -1918,10 +2061,11 @@ function renderShop() {
     const will3 = !item.bought && c1 >= 2 && c2 >= 2;
     const will2 = !item.bought && !will3 && c1 >= 2;
     const isPair = !item.bought && !will3 && !will2 && (c1 + c2 * 3) >= 1;
+    const traitMatch = !item.bought && def.traits.some(t => boardTraits.has(t));
     const card = document.createElement('div');
     card.className = 'shop-card'
       + (item.bought ? ' bought' : '')
-      + (will3 ? ' will-star3' : will2 ? ' will-star2' : isPair ? ' pair-glow' : '');
+      + (will3 ? ' will-star3' : will2 ? ' will-star2' : isPair ? ' pair-glow' : traitMatch ? ' trait-match' : '');
     card.dataset.cost = def.cost;
     const bgStyle = def.sprite
       ? `background-image: url('${def.sprite}'); background-position: ${def.artPos || 'center 30%'};`
@@ -1930,7 +2074,9 @@ function renderShop() {
       ? `<div class="star-up-badge gold">★★★ LÊN 3★!</div>`
       : will2
         ? `<div class="star-up-badge silver">★★ LÊN 2★!</div>`
-        : '';
+        : traitMatch
+          ? `<div class="shop-trait-match">+Hệ</div>`
+          : '';
     card.innerHTML = `
       <div class="shop-card-bg" style="${bgStyle}"></div>
       <div class="shop-card-overlay"></div>
@@ -1956,6 +2102,7 @@ function renderShop() {
 function renderLobby() {
   const container = document.getElementById('lobby-list');
   container.innerHTML = '';
+  const allAugs = [...AUGMENTS.silver, ...AUGMENTS.gold, ...AUGMENTS.prismatic];
   const sorted = state.lobby.map((p, idx) => ({ ...p, idx })).sort((a, b) => b.hp - a.hp);
   sorted.forEach((p, rank) => {
     const isScouting = state.scoutingIdx === p.idx;
@@ -1969,9 +2116,16 @@ function renderLobby() {
       + (p.idx === state.currentTargetIdx ? ' target' : '')
       + (isScouting ? ' scouting' : '')
       + (p.hp <= 0 ? ' dead' : '');
-    row.title = p.isMe ? 'Về sân của bạn' : 'Click để soi đội hình nhà này';
+    row.title = p.isMe ? 'Về sân của bạn' : 'Click để soi đội hình & Lõi nhà này';
     const lv = p.isMe ? state.level : (p.level || 2);
     const hpPct = Math.max(0, Math.min(100, p.hp));
+    const pAugs = p.isMe ? state.augments : (p.augments || []);
+    const augDots = [0, 1, 2].map(i => {
+      const aid = pAugs[i];
+      const aug = aid ? allAugs.find(x => x.id === aid) : null;
+      if (!aug) return `<span class="lb-aug-dot empty" title="Lõi ${i + 1}: chưa mở">·</span>`;
+      return `<span class="lb-aug-dot ${aug.tier}" title="${aug.name}: ${aug.desc}">${aug.icon}</span>`;
+    }).join('');
     row.innerHTML = `
       <div class="lb-info">
         <div class="lb-top-line">
@@ -1984,6 +2138,7 @@ function renderLobby() {
           <div class="lb-hp-bar"><div class="lb-hp-fill" style="width:${hpPct}%;"></div></div>
           <strong class="lb-hp-num">${p.hp}</strong>
         </div>
+        <div class="lb-aug-row">${augDots}</div>
       </div>
       <div class="lb-avt-circle">${p.avatar || '🐉'}</div>
     `;

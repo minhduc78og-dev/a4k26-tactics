@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/chibi_game_banner.jpg" />
   <link rel="preload" as="image" href="assets/arena_bg.jpg" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=pro10" />
+  <link rel="stylesheet" href="style.css?v=pro12" />
 </head>
 <body>
   <!-- REAL GAME-ENGINE BOOT PRELOADER (shows immediately at 0ms until all assets finish!) -->
@@ -354,13 +354,13 @@
     </div>
   </div>
 
-  <!-- GAME OVER / VICTORY MODAL -->
+  <!-- GAME OVER / VICTORY MODAL (TFT END-SCREEN LEADERBOARD) -->
   <div id="end-modal" class="modal hidden">
-    <div class="modal-content">
+    <div class="modal-content end-modal-box">
       <h2 id="end-title">TOP 1!</h2>
       <p id="end-subtitle">Bạn đã cân cả hội anh em!</p>
-      <div id="end-summary"></div>
-      <div style="display:flex;gap:10px;justify-content:center;">
+      <div id="end-summary" class="end-summary-board"></div>
+      <div style="display:flex;gap:10px;justify-content:center;width:100%;">
         <button id="btn-restart" class="fight-btn" style="flex:1;">🔄 Chơi Lại</button>
         <button id="btn-end-home" class="toggle-shop-btn" style="padding:12px 16px;">🏠 Về Sảnh</button>
       </div>
@@ -369,11 +369,11 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="src/net.js?v=pro10"></script>
-  <script src="src/data.js?v=pro10"></script>
-  <script src="src/audio.js?v=pro10"></script>
-  <script src="src/combat.js?v=pro10"></script>
-  <script src="src/main.js?v=pro10"></script>
+  <script src="src/net.js?v=pro12"></script>
+  <script src="src/data.js?v=pro12"></script>
+  <script src="src/audio.js?v=pro12"></script>
+  <script src="src/combat.js?v=pro12"></script>
+  <script src="src/main.js?v=pro12"></script>
   <script>
     (function () {
       const fsBtn = document.getElementById('btn-fullscreen');
