@@ -10,7 +10,7 @@
   <title>A4K26 Tactics — Auto-Battler</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=vfx1" />
+  <link rel="stylesheet" href="style.css?v=lobby1" />
 </head>
 <body>
   <!-- MAIN MENU / LOBBY OVERLAY -->
@@ -310,6 +310,19 @@
     <img id="cutscene-img" class="cutscene-img" src="" alt="" />
     <div id="cutscene-title" class="cutscene-title">SIÊU TÂN TINH GEMINI!</div>
     <div id="cutscene-sub" class="cutscene-sub">5 VÀNG • 3 SAO TỐI THƯỢNG</div>
+  </div>
+
+  <!-- MATCH LOADING TRANSITION OVERLAY -->
+  <div id="match-loading-overlay" class="match-loading hidden">
+    <div class="ml-bg"></div>
+    <div class="ml-content">
+      <img src="assets/chibi_game_avatar.jpg" alt="A4K26" class="ml-avatar" />
+      <div class="ml-badge">A4K26 TACTICS</div>
+      <h2 id="ml-title" class="ml-title">ĐANG VÀO ĐẤU TRƯỜNG...</h2>
+      <div class="ml-bar-track"><div id="ml-bar-fill" class="ml-bar-fill"></div></div>
+      <div id="ml-percent" class="ml-percent">0%</div>
+      <p id="ml-tip" class="ml-tip">💡 Mẹo: Roll 4 lần ở vòng 2.1–2.3 để mở khóa Doanh Nhân Bánh Tẻ!</p>
+    </div>
   </div>
 
   <!-- GAME OVER / VICTORY MODAL -->

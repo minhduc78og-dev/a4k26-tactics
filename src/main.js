@@ -3097,14 +3097,57 @@ function renderCustomLobby() {
   `).join('');
 }
 
+const LOADING_TIPS = [
+  '💡 Mẹo: Roll 4 lần ở vòng 2.1 – 2.3 để mở khóa Doanh Nhân Bánh Tẻ!',
+  '💡 Mẹo: 10 Anh Em Wibu kích hoạt Thánh Địa Isekai Tối Thượng bá sàn!',
+  '💡 Mẹo: Ghép đủ 4 tướng Khạc Lửa (Shurima) để Thăng Hoa ngay đầu trận!',
+  '💡 Mẹo: Giữ 50 vàng để ăn tối đa +5 lợi tức mỗi vòng đấu!',
+  '💡 Mẹo: Bấm vào người chơi khác trên bảng 8 nhà để soi trực tiếp trận đấu!',
+  '💡 Mẹo: Lên cấp 10 để roll tướng 5 vàng 3★ siêu mãn nhãn!'
+];
+
+function playMatchTransition(onDone) {
+  const ov = document.getElementById('match-loading-overlay');
+  if (!ov) { onDone(); return; }
+  const fill = document.getElementById('ml-bar-fill');
+  const pctEl = document.getElementById('ml-percent');
+  const tipEl = document.getElementById('ml-tip');
+  const titleEl = document.getElementById('ml-title');
+  if (tipEl) tipEl.textContent = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
+  if (titleEl) titleEl.textContent = 'ĐANG VÀO ĐẤU TRƯỜNG...';
+  if (fill) fill.style.width = '0%';
+  if (pctEl) pctEl.textContent = '0%';
+  ov.classList.remove('hidden', 'fade-out');
+  AudioSFX.cutscene?.();
+
+  let pct = 0;
+  const iv = setInterval(() => {
+    pct = Math.min(100, pct + 14 + Math.random() * 14);
+    const rounded = Math.round(pct);
+    if (fill) fill.style.width = rounded + '%';
+    if (pctEl) pctEl.textContent = rounded + '%';
+    if (pct >= 100) {
+      clearInterval(iv);
+      if (titleEl) titleEl.textContent = '⚔️ SẴN SÀNG CHIẾN!';
+      onDone();
+      setTimeout(() => {
+        ov.classList.add('fade-out');
+        setTimeout(() => ov.classList.add('hidden'), 360);
+      }, 180);
+    }
+  }, 110);
+}
+
 function enterGameFromMenu(membersOverride = null) {
   const nameVal = document.getElementById('player-name-input').value.trim();
   state.playerName = nameVal || 'Bạn (Chủ Phòng)';
   localStorage.setItem('squad_tactics_name', state.playerName);
-  state.inMenu = false;
-  document.getElementById('main-menu').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
-  initGame(membersOverride);
+  playMatchTransition(() => {
+    state.inMenu = false;
+    document.getElementById('main-menu').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    initGame(membersOverride);
+  });
 }
 
 function returnToMainMenu() {
