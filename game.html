@@ -10,7 +10,7 @@
   <title>A4K26 Tactics — Auto-Battler</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=pro1" />
+  <link rel="stylesheet" href="style.css?v=pro3" />
 </head>
 <body>
   <!-- MAIN MENU / LOBBY OVERLAY -->
@@ -149,8 +149,15 @@
           <div id="traits-list"></div>
         </div>
         <div id="panel-items-view" class="hidden">
+          <div class="item-filter-row">
+            <button type="button" class="item-filter-btn active" data-filter="all">Tất cả</button>
+            <button type="button" class="item-filter-btn" data-filter="comp">Mảnh</button>
+            <button type="button" class="item-filter-btn" data-filter="big">Đồ lớn</button>
+            <button type="button" class="item-filter-btn" data-filter="emblem">Ấn</button>
+          </div>
           <div id="item-bag"></div>
           <div id="item-detail-box" class="item-detail-box hidden"></div>
+          <button type="button" id="btn-open-recipes-wiki" class="item-wiki-btn">📖 Xem đủ 21 công thức</button>
         </div>
       </aside>
       <div id="trait-popover" class="trait-popover hidden"></div>
@@ -345,11 +352,11 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="src/net.js?v=pro1"></script>
-  <script src="src/data.js?v=pro1"></script>
-  <script src="src/audio.js?v=pro1"></script>
-  <script src="src/combat.js?v=pro1"></script>
-  <script src="src/main.js?v=pro1"></script>
+  <script src="src/net.js?v=pro3"></script>
+  <script src="src/data.js?v=pro3"></script>
+  <script src="src/audio.js?v=pro3"></script>
+  <script src="src/combat.js?v=pro3"></script>
+  <script src="src/main.js?v=pro3"></script>
   <script>
     (function () {
       const fsBtn = document.getElementById('btn-fullscreen');
