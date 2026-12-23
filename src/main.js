@@ -1130,18 +1130,32 @@ function finishCombat(winner) {
     : 1;
   if (aliveHumans > 1 && typeof NetSync !== 'undefined') {
     state.phase = 'waiting_round';
-    state.waitRoundTimer = 10; // Safety timeout so game NEVER freezes forever!
+    // Cover full 60s max combat duration + margin so faster finishers NEVER force slower fighters to skip combat!
+    state.waitRoundTimer = 65;
+    state.waitReadyDone = 1;
+    state.waitReadyTotal = aliveHumans;
     const doneRound = state.round;
     NetSync.broadcast({ type: 'round_ready', round: doneRound });
-    pushToast('⏳ Đã đánh xong! Đang đợi nhà khác...', 'level');
-    NetSync.listenRoundReady(doneRound, aliveHumans, () => {
-      if (state.phase === 'waiting_round' && state.round === doneRound) {
-        state.phase = 'post_combat';
-        state.postCombatTimer = 5;
-        syncPhaseOnline('post_combat', 5);
-        renderAll();
+    pushToast(`⏳ Đã đánh xong! Đang đợi nhà khác (${state.waitReadyDone}/${state.waitReadyTotal})...`, 'level');
+    NetSync.listenRoundReady(
+      doneRound,
+      aliveHumans,
+      () => {
+        if (state.phase === 'waiting_round' && state.round === doneRound) {
+          state.phase = 'post_combat';
+          state.postCombatTimer = 5;
+          if (NetSync.isHost && NetSync.isHost()) {
+            syncPhaseOnline('post_combat', 5);
+          }
+          renderAll();
+        }
+      },
+      (done, total) => {
+        state.waitReadyDone = Math.min(total, done);
+        state.waitReadyTotal = total;
+        updateClockUI();
       }
-    });
+    );
     renderAll();
   } else {
     state.phase = 'post_combat';
@@ -1177,6 +1191,9 @@ function advanceToNextRound() {
   state.prepTimer = 30;
   state.combat = null;
   state.postCombatEntities = null;
+  if (typeof NetSync !== 'undefined' && NetSync.clearRoundReadyListener) {
+    NetSync.clearRoundReadyListener();
+  }
   if (typeof AudioSFX !== 'undefined' && AudioSFX.stopCombatSfx) AudioSFX.stopCombatSfx();
   state.lobby.forEach(p => { p.matchStatus = null; });
   refreshAllBotBoards();
@@ -1758,7 +1775,10 @@ function updateClockUI() {
     if (handEl) handEl.style.transform = `rotate(${(1 - pct) * 360}deg)`;
   } else if (state.phase === 'waiting_round') {
     const sec = Math.max(0, Math.ceil(state.waitRoundTimer || 0));
-    textEl.textContent = `⏳ ĐỢI • ${sec}s`;
+    const prog = (state.waitReadyTotal && state.waitReadyTotal > 1)
+      ? ` ${state.waitReadyDone || 1}/${state.waitReadyTotal}`
+      : '';
+    textEl.textContent = `⏳ ĐỢI${prog} • ${sec}s`;
     phaseEl.classList.remove('combat');
     phaseEl.classList.add('urgent');
     if (ringEl) ringEl.style.strokeDashoffset = '0';
@@ -3430,7 +3450,7 @@ function gameLoop(ts) {
       finishCombat(state.combat.winner);
     }
   } else if (state.phase === 'waiting_round') {
-    state.waitRoundTimer = (state.waitRoundTimer ?? 10) - dt;
+    state.waitRoundTimer = (state.waitRoundTimer ?? 65) - dt;
     updateClockUI();
     if (state.postCombatEntities && state.postCombatEntities.length > 0) {
       for (const e of state.postCombatEntities) {
@@ -3444,9 +3464,13 @@ function gameLoop(ts) {
       }
     }
     if (state.waitRoundTimer <= 0) {
+      // Only reached after full 65s safety ceiling (e.g. opponent froze/closed without disconnecting)
+      if (typeof NetSync !== 'undefined' && NetSync.clearRoundReadyListener) NetSync.clearRoundReadyListener();
       state.phase = 'post_combat';
       state.postCombatTimer = 5;
-      syncPhaseOnline('post_combat', 5);
+      if (typeof NetSync !== 'undefined' && NetSync.isHost && NetSync.isHost()) {
+        syncPhaseOnline('post_combat', 5);
+      }
       renderAll();
     }
   } else if (state.phase === 'post_combat') {
@@ -4105,18 +4129,17 @@ if (typeof NetSync !== 'undefined') {
     },
     onPhaseSync: (ps) => {
       if (!ps || state.phase === 'ended') return;
-      if (ps.phase === 'prep' && (state.round !== ps.round || state.phase !== 'prep')) {
-        if (state.round < ps.round) {
-          advanceToNextRound();
-        }
+      if (ps.phase === 'prep' && ps.round > state.round && (state.phase === 'post_combat' || state.phase === 'waiting_round')) {
+        // Both Host & Guest advance together into the exact same next round!
+        if (typeof NetSync !== 'undefined' && NetSync.clearRoundReadyListener) NetSync.clearRoundReadyListener();
+        advanceToNextRound();
         state.round = ps.round;
-        state.phase = 'prep';
         state.prepTimer = ps.timer || 30;
         renderAll();
-      } else if (ps.phase === 'combat' && state.phase === 'prep') {
-        state.round = ps.round;
+      } else if (ps.phase === 'combat' && state.phase === 'prep' && state.round === ps.round) {
         startCombat();
       } else if (ps.phase === 'post_combat' && state.phase === 'waiting_round' && state.round === ps.round) {
+        if (typeof NetSync !== 'undefined' && NetSync.clearRoundReadyListener) NetSync.clearRoundReadyListener();
         state.phase = 'post_combat';
         state.postCombatTimer = ps.timer || 5;
         renderAll();
@@ -4233,6 +4256,18 @@ function tickTimersRealTime() {
     updateClockUI();
     if (state.combat.finished) {
       finishCombat(state.combat.winner);
+    }
+  } else if (state.phase === 'waiting_round') {
+    state.waitRoundTimer = (state.waitRoundTimer ?? 65) - dt;
+    updateClockUI();
+    if (state.waitRoundTimer <= 0) {
+      if (typeof NetSync !== 'undefined' && NetSync.clearRoundReadyListener) NetSync.clearRoundReadyListener();
+      state.phase = 'post_combat';
+      state.postCombatTimer = 5;
+      if (typeof NetSync !== 'undefined' && NetSync.isHost && NetSync.isHost()) {
+        syncPhaseOnline('post_combat', 5);
+      }
+      renderAll();
     }
   } else if (state.phase === 'post_combat') {
     state.postCombatTimer -= dt;

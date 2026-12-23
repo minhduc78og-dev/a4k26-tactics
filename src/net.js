@@ -54,6 +54,7 @@ const NetSync = (() => {
         roomRef.child('gameStart').off();
         roomRef.child('phaseSync').off();
         roomRef.child('toasts').off();
+        roomRef.child('roundReady').off();
       } catch (e) {}
       roomRef = null;
     }
@@ -253,19 +254,36 @@ const NetSync = (() => {
     }
   }
 
-  function listenRoundReady(round, totalHumans, cb) {
+  let activeRoundReadyRef = null;
+
+  function listenRoundReady(round, totalHumans, cb, onProgress) {
+    if (activeRoundReadyRef) {
+      try { activeRoundReadyRef.off(); } catch (e) {}
+      activeRoundReadyRef = null;
+    }
     if (!connected || !roomRef || totalHumans <= 1) {
+      if (onProgress) onProgress(1, 1);
       if (cb) cb(true);
       return;
     }
     const rRef = roomRef.child(`roundReady/${round}`);
+    activeRoundReadyRef = rRef;
     rRef.on('value', (snap) => {
       const count = snap.exists() ? Object.keys(snap.val() || {}).length : 0;
+      if (onProgress) onProgress(count, totalHumans);
       if (count >= totalHumans) {
-        rRef.off();
+        try { rRef.off(); } catch (e) {}
+        if (activeRoundReadyRef === rRef) activeRoundReadyRef = null;
         if (cb) cb(true);
       }
     });
+  }
+
+  function clearRoundReadyListener() {
+    if (activeRoundReadyRef) {
+      try { activeRoundReadyRef.off(); } catch (e) {}
+      activeRoundReadyRef = null;
+    }
   }
 
   function safeKey(name) {
@@ -313,6 +331,7 @@ const NetSync = (() => {
     syncPhase,
     broadcast,
     listenRoundReady,
+    clearRoundReadyListener,
     recordGlobalResult,
     fetchGlobalLeaderboard,
     destroy: detachRoom,
