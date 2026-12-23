@@ -525,16 +525,52 @@ function checkStarUp(defId) {
 }
 
 function sellUnit(unit, zone, benchIdx) {
-  if (state.phase === 'ended') return;
+  if (state.phase === 'ended' || !unit) return;
   if (zone === 'board' && state.phase !== 'prep') return;
-  const def = CHAMPIONS.find(c => c.id === unit.defId);
-  const refund = def.cost * Math.pow(3, unit.stars - 1);
-  state.gold += refund;
-  (unit.items || []).forEach(it => state.itemBag.push(it));
+
+  // Always resolve the LIVE unit from state (prevents stale benchIdx / double-sell losing items!)
+  let liveUnit = null;
+  let liveZone = zone;
+  let liveBenchIdx = benchIdx;
   if (zone === 'board') {
-    state.board = state.board.filter(u => u.uid !== unit.uid);
+    liveUnit = state.board.find(u => u && u.uid === unit.uid) || null;
   } else {
-    state.bench[benchIdx] = null;
+    if (benchIdx !== null && benchIdx !== undefined && state.bench[benchIdx]?.uid === unit.uid) {
+      liveUnit = state.bench[benchIdx];
+      liveBenchIdx = benchIdx;
+    } else {
+      const foundIdx = state.bench.findIndex(u => u && u.uid === unit.uid);
+      if (foundIdx !== -1) {
+        liveUnit = state.bench[foundIdx];
+        liveBenchIdx = foundIdx;
+      }
+    }
+  }
+  if (!liveUnit) return;
+
+  const def = CHAMPIONS.find(c => c.id === liveUnit.defId);
+  if (!def) return;
+  const refund = def.cost * Math.pow(3, (liveUnit.stars || 1) - 1);
+  state.gold += refund;
+
+  // Refund ALL equipped items cleanly back to the item bag!
+  const returned = Array.isArray(liveUnit.items) ? liveUnit.items.filter(id => ITEMS[id]) : [];
+  if (returned.length > 0) {
+    returned.forEach(it => state.itemBag.push(it));
+    liveUnit.items = [];
+    // Reset filter to 'all' so returned items are ALWAYS visible immediately!
+    activeItemFilter = 'all';
+    const panel = document.getElementById('panel-items-view');
+    if (panel) {
+      panel.querySelectorAll('.item-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+    }
+    AudioSFX.pickup();
+  }
+
+  if (liveZone === 'board') {
+    state.board = state.board.filter(u => u.uid !== liveUnit.uid);
+  } else if (liveBenchIdx !== null && liveBenchIdx !== undefined) {
+    state.bench[liveBenchIdx] = null;
   }
   state.selected = null;
   document.getElementById('inspector-card').classList.add('hidden');
@@ -1505,7 +1541,10 @@ function showInspector(unit, zone, benchIdx = null, forceOpen = false) {
   document.getElementById('insp-skill').innerHTML = `<strong>${def.skillName}:</strong> ${def.skillDesc}`;
   const sellBtn = document.getElementById('btn-sell-insp');
   const refund = def.cost * Math.pow(3, unit.stars - 1);
-  sellBtn.textContent = `🗑️ Bán Tướng (+${refund} 🪙)`;
+  const eqCount = eq.length;
+  sellBtn.textContent = eqCount > 0
+    ? `🗑️ Bán (+${refund}🪙 • Hoàn ${eqCount} đồ)`
+    : `🗑️ Bán Tướng (+${refund} 🪙)`;
   sellBtn.onclick = () => sellUnit(unit, zone, benchIdx);
 }
 
