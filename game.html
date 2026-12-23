@@ -13,7 +13,8 @@
   <link rel="preload" as="image" href="assets/chibi_game_banner.jpg" />
   <link rel="preload" as="image" href="assets/arena_bg.jpg" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=pro24" />
+  <link rel="apple-touch-icon" href="assets/chibi_game_avatar.jpg" />
+  <link rel="stylesheet" href="style.css?v=pro25" />
 </head>
 <body>
   <!-- REAL GAME-ENGINE BOOT PRELOADER (shows immediately at 0ms until all assets finish!) -->
@@ -30,80 +31,169 @@
     </div>
   </div>
 
-  <!-- MAIN MENU / LOBBY OVERLAY -->
-  <div id="main-menu" class="menu-screen">
-    <div id="menu-floating-art" class="menu-floating-art"></div>
+  <!-- MAIN MENU / TFT-STYLE FULLSCREEN LOBBY -->
+  <div id="main-menu" class="menu-screen tft-lobby">
+    <div id="menu-floating-art" class="menu-floating-art tft-bg-art"></div>
+    <div class="tft-lobby-scrim"></div>
 
-    <!-- Corner Floating Circular Buttons: Wiki (top-left) & Records (top-right) -->
-    <div class="menu-corner corner-left">
-      <button id="btn-menu-wiki" class="corner-circle-btn wiki-circle" title="Sổ Tay (Wiki)">📖</button>
-      <span class="corner-label">Sổ Tay</span>
-    </div>
-    <div class="menu-corner corner-right">
-      <button id="btn-menu-records" class="corner-circle-btn records-circle" title="Bảng Kỷ Lục">🏆</button>
-      <span class="corner-label">Kỷ Lục</span>
-    </div>
+    <!-- TOP BAR: Profile (Left) & Utility Icons + Install App (Right) -->
+    <div class="tft-topbar">
+      <button id="btn-tft-profile" type="button" class="tft-profile-pill" title="Đổi tên & Linh Thú">
+        <span class="tft-prof-ring"><span id="tft-profile-avt">🐉</span></span>
+        <span class="tft-prof-text">
+          <strong id="tft-profile-name">Bạn (Chủ Phòng)</strong>
+          <small>#A4K26 • Chạm để sửa</small>
+        </span>
+      </button>
 
-    <div class="menu-card game-client-card">
-      <div class="gc-hero-row">
-        <img src="assets/chibi_game_avatar.jpg" alt="A4K26 Tactics" class="gc-emblem" />
-        <div class="gc-title-col">
-          <div class="menu-badge">A4K26 EDITION • 47 TƯỚNG • 19 TỘC HỆ</div>
-          <h1 class="menu-title">A4K26 TACTICS</h1>
-          <p class="menu-sub">Đấu Trường Nhân Phẩm 2.5D — Hội Anh Em A4K26</p>
-        </div>
+      <div class="tft-util-bar">
+        <button id="btn-install-app" type="button" class="tft-install-btn" title="Cài đặt lên Android & iPhone (miễn phí)">
+          📲 <span>Tải Về Điện Thoại</span>
+        </button>
+        <button id="btn-menu-wiki" type="button" class="tft-util-icon" title="Sổ Tay (Wiki)">📖</button>
+        <button id="btn-menu-records" type="button" class="tft-util-icon" title="Bảng Kỷ Lục">🏆</button>
+        <button id="btn-menu-fs" type="button" class="tft-util-icon" title="Toàn màn hình">⛶</button>
       </div>
+    </div>
 
+    <!-- LEFT: TFT VERTICAL NAVIGATION (with Locked COMING SOON items!) -->
+    <nav class="tft-left-nav" aria-label="Menu sảnh">
+      <button type="button" class="tft-nav-item locked" disabled title="Sắp ra mắt">
+        <span class="tft-nav-ico">🪙</span>
+        <span class="tft-nav-txt">CỬA HÀNG</span>
+        <span class="tft-soon-tag">🔒 COMING SOON</span>
+      </button>
+      <button type="button" class="tft-nav-item locked" disabled title="Sắp ra mắt">
+        <span class="tft-nav-ico">💎</span>
+        <span class="tft-nav-txt">KHO BÁU</span>
+        <span class="tft-soon-tag">🔒 COMING SOON</span>
+      </button>
+      <button type="button" class="tft-nav-item" id="btn-nav-planner">
+        <span class="tft-nav-ico">📖</span>
+        <span class="tft-nav-txt">SỔ TAY TƯỚNG</span>
+        <span class="tft-new-tag">47 TƯỚNG</span>
+      </button>
+      <button type="button" class="tft-nav-item" id="btn-nav-records">
+        <span class="tft-nav-ico">🏆</span>
+        <span class="tft-nav-txt">BẢNG KỶ LỤC</span>
+      </button>
+      <button type="button" class="tft-nav-item locked" disabled title="Sắp ra mắt">
+        <span class="tft-nav-ico">⚔️</span>
+        <span class="tft-nav-txt">XẾP HẠNG</span>
+        <span class="tft-soon-tag">🔒 COMING SOON</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT TOP: Featured Update Banner Card -->
+    <div class="tft-featured-card">
+      <img src="assets/chibi_game_avatar.jpg" alt="A4K26 Cyberpunk" />
+      <div class="tft-feat-info">
+        <span class="tft-feat-badge">BẢN MỚI</span>
+        <strong>CYBERPUNK • 47 TƯỚNG</strong>
+        <small>42 Lõi • 19 Tộc/Hệ • Live Soi Nhà</small>
+      </div>
+    </div>
+
+    <!-- BOTTOM LEFT: Battle Pass (Locked COMING SOON) -->
+    <div class="tft-pass-card">
+      <div class="tft-pass-badge">🔒</div>
+      <div class="tft-pass-info">
+        <span class="tft-pass-top">BATTLE PASS • COMING SOON</span>
+        <strong>PASS Lv.0</strong>
+      </div>
+    </div>
+
+    <!-- BOTTOM RIGHT: Mode Selector + Iconic Big PLAY Button -->
+    <div class="tft-play-cluster">
+      <div id="menu-home-view" class="tft-mode-row">
+        <button id="btn-mode-ai" type="button" class="tft-mode-chip active-ai">
+          <span>🤖</span> Đấu Với Máy
+        </button>
+        <button id="btn-mode-friends" type="button" class="tft-mode-chip">
+          <span>👥</span> Chơi Với Bạn
+        </button>
+      </div>
+      <button id="btn-tft-play" type="button" class="tft-play-btn">
+        <span class="tft-play-inner">PLAY • CHƠI NGAY</span>
+      </button>
+    </div>
+
+    <!-- PROFILE POPOVER (Name + Linh Thú Picker — toggles when clicking top-left profile!) -->
+    <div id="tft-profile-popover" class="tft-profile-popover hidden">
+      <div class="tft-pop-head">
+        <strong>👤 HỒ SƠ & LINH THÚ</strong>
+        <button id="btn-close-profile-pop" type="button" class="insp-close-btn">✕</button>
+      </div>
       <div class="menu-name-row">
         <label for="player-name-input">Tên của bạn:</label>
         <input id="player-name-input" type="text" maxlength="18" placeholder="Nhập tên hoặc biệt danh..." value="Bạn (Chủ Phòng)" />
       </div>
-
       <div class="avatar-picker-wrap">
         <div class="avatar-picker-label">Chọn Linh Thú / Avatar:</div>
         <div id="avatar-picker" class="avatar-picker"></div>
       </div>
+    </div>
 
-      <div id="menu-home-view" class="menu-mode-grid">
-        <button id="btn-mode-ai" class="mode-card ai-mode">
-          <div class="mode-icon">🤖</div>
-          <div class="mode-name">CHƠI VỚI MÁY</div>
-          <div class="mode-desc">Đấu 8 nhà với 7 Bot thông minh (Lõi + Đồ đầy đủ)</div>
-        </button>
-
-        <button id="btn-mode-friends" class="mode-card friend-mode">
-          <div class="mode-icon">👥</div>
-          <div class="mode-name">CHƠI VỚI BẠN</div>
-          <div class="mode-desc">Tạo Phòng Chờ, lấy Mã/Link mời bạn bè vào chung sảnh</div>
-        </button>
+    <!-- FRIENDS ONLINE LOBBY DRAWER (Preserves every online ID!) -->
+    <div id="menu-lobby-view" class="lobby-room tft-lobby-drawer hidden">
+      <div class="lobby-room-header">
+        <div>
+          <span style="color:#94a3b8;font-size:12px;">MÃ PHÒNG:</span>
+          <strong id="room-code-text" style="color:#fbbf24;font-size:16px;letter-spacing:1px;">HAE-8888</strong>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-copy-invite" class="hud-btn" style="padding:5px 10px;font-size:11px;">📋 Copy Link Mời</button>
+          <button id="btn-back-menu" class="hud-btn" style="padding:5px 10px;font-size:11px;">⬅️ Quay lại</button>
+        </div>
       </div>
 
-      <div id="menu-lobby-view" class="lobby-room hidden">
-        <div class="lobby-room-header">
-          <div>
-            <span style="color:#94a3b8;font-size:12px;">MÃ PHÒNG:</span>
-            <strong id="room-code-text" style="color:#fbbf24;font-size:16px;letter-spacing:1px;">HAE-8888</strong>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button id="btn-copy-invite" class="hud-btn" style="padding:5px 10px;font-size:11px;">📋 Copy Link Mời</button>
-            <button id="btn-back-menu" class="hud-btn" style="padding:5px 10px;font-size:11px;">⬅️ Quay lại</button>
-          </div>
+      <div id="net-status" class="net-status">🟡 Chưa mở phòng online</div>
+      <label class="bot-fill-toggle">
+        <input id="chk-fill-bots" type="checkbox" checked />
+        <span>🤖 Cho phép Bot lấp đầy cho đủ 8 nhà</span>
+      </label>
+
+      <div id="custom-lobby-slots" class="custom-lobby-slots"></div>
+
+      <div class="lobby-join-row">
+        <input id="join-code-input" type="text" placeholder="Hoặc nhập mã phòng bạn bè (VD: HAE-1234)..." />
+        <button id="btn-join-room" class="hud-btn" style="padding:7px 14px;">Vào Phòng</button>
+      </div>
+
+      <button id="btn-start-lobby" class="fight-btn" style="width:100%;margin-top:4px;">⚔️ BẮT ĐẦU TRẬN ĐẤU!</button>
+    </div>
+  </div>
+
+  <!-- INSTALL APP MODAL (ANDROID + IPHONE — FREE PWA!) -->
+  <div id="install-app-modal" class="modal hidden">
+    <div class="modal-content install-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+        <h2 style="margin:0;font-size:19px;">📲 Tải A4K26 Tactics về điện thoại</h2>
+        <button id="btn-close-install" type="button" class="insp-close-btn">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:#cbd5e1;margin:2px 0;">
+        Cài đặt <strong>miễn phí 100%</strong>, mở toàn màn hình mất thanh địa chỉ, có icon Chibi ngoài màn hình chính như app thật!
+      </p>
+      <button id="btn-install-native" type="button" class="fight-btn hidden" style="width:100%;">
+        ⬇️ Cài đặt ngay (1 chạm)
+      </button>
+      <div class="install-grid">
+        <div class="install-os-card android">
+          <strong>🤖 Android (Chrome)</strong>
+          <ol>
+            <li>Mở link game bằng <b>Chrome</b>.</li>
+            <li>Bấm nút menu <b>⋮</b> góc trên bên phải.</li>
+            <li>Chọn <b>"Cài đặt ứng dụng"</b> hoặc <b>"Thêm vào màn hình chính"</b>.</li>
+          </ol>
         </div>
-
-        <div id="net-status" class="net-status">🟡 Chưa mở phòng online</div>
-        <label class="bot-fill-toggle">
-          <input id="chk-fill-bots" type="checkbox" checked />
-          <span>🤖 Cho phép Bot lấp đầy cho đủ 8 nhà</span>
-        </label>
-
-        <div id="custom-lobby-slots" class="custom-lobby-slots"></div>
-
-        <div class="lobby-join-row">
-          <input id="join-code-input" type="text" placeholder="Hoặc nhập mã phòng bạn bè (VD: HAE-1234)..." />
-          <button id="btn-join-room" class="hud-btn" style="padding:7px 14px;">Vào Phòng</button>
+        <div class="install-os-card ios">
+          <strong>🍎 iPhone / iPad (Safari)</strong>
+          <ol>
+            <li>Mở link game bằng <b>Safari</b>.</li>
+            <li>Bấm nút <b>Chia sẻ (⬆️)</b> ở thanh dưới cùng.</li>
+            <li>Chọn <b>"Thêm vào MH chính"</b> → bấm <b>Thêm</b>.</li>
+          </ol>
         </div>
-
-        <button id="btn-start-lobby" class="fight-btn" style="width:100%;margin-top:4px;">⚔️ BẮT ĐẦU TRẬN ĐẤU!</button>
       </div>
     </div>
   </div>
@@ -378,11 +468,66 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="src/net.js?v=pro24"></script>
-  <script src="src/data.js?v=pro24"></script>
-  <script src="src/audio.js?v=pro24"></script>
-  <script src="src/combat.js?v=pro24"></script>
-  <script src="src/main.js?v=pro24"></script>
+  <script src="src/net.js?v=pro25"></script>
+  <script src="src/data.js?v=pro25"></script>
+  <script src="src/audio.js?v=pro25"></script>
+  <script src="src/combat.js?v=pro25"></script>
+  <script src="src/main.js?v=pro25"></script>
+  <script>
+    (function () {
+      // TFT Lobby quick bindings: Profile popover, Nav buttons, Play button, Fullscreen, PWA Install (Android + iOS)
+      const profBtn = document.getElementById('btn-tft-profile');
+      const profPop = document.getElementById('tft-profile-popover');
+      const profClose = document.getElementById('btn-close-profile-pop');
+      const profName = document.getElementById('tft-profile-name');
+      const profAvt = document.getElementById('tft-profile-avt');
+      const nameInput = document.getElementById('player-name-input');
+      const avtPicker = document.getElementById('avatar-picker');
+
+      function syncProfileBadge() {
+        if (profName) profName.textContent = (nameInput?.value || localStorage.getItem('squad_tactics_name') || 'Bạn (Chủ Phòng)').trim();
+        if (profAvt) profAvt.textContent = localStorage.getItem('squad_tactics_avatar') || '🐉';
+      }
+      setTimeout(syncProfileBadge, 120);
+      nameInput?.addEventListener('input', syncProfileBadge);
+      avtPicker?.addEventListener('click', () => setTimeout(syncProfileBadge, 40));
+      profBtn?.addEventListener('click', (e) => { e.stopPropagation(); profPop?.classList.toggle('hidden'); });
+      profClose?.addEventListener('click', () => profPop?.classList.add('hidden'));
+      document.getElementById('btn-nav-planner')?.addEventListener('click', () => document.getElementById('btn-menu-wiki')?.click());
+      document.getElementById('btn-nav-records')?.addEventListener('click', () => document.getElementById('btn-menu-records')?.click());
+      document.getElementById('btn-tft-play')?.addEventListener('click', () => document.getElementById('btn-mode-ai')?.click());
+      document.getElementById('btn-menu-fs')?.addEventListener('click', () => document.getElementById('btn-fullscreen')?.click());
+
+      // PWA Install Prompt (Android 1-tap native + iPhone Safari guide)
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('btn-install-app');
+      const installModal = document.getElementById('install-app-modal');
+      const installNative = document.getElementById('btn-install-native');
+      const closeInstall = document.getElementById('btn-close-install');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installNative?.classList.remove('hidden');
+      });
+      installBtn?.addEventListener('click', () => {
+        if (deferredPrompt) installNative?.classList.remove('hidden');
+        installModal?.classList.remove('hidden');
+      });
+      installNative?.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice.catch(() => {});
+        deferredPrompt = null;
+        installNative.classList.add('hidden');
+        installModal?.classList.add('hidden');
+      });
+      closeInstall?.addEventListener('click', () => installModal?.classList.add('hidden'));
+      installModal?.addEventListener('click', (e) => {
+        if (e.target === installModal) installModal.classList.add('hidden');
+      });
+    })();
+  </script>
   <script>
     (function () {
       const fsBtn = document.getElementById('btn-fullscreen');
