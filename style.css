@@ -3667,3 +3667,45 @@ body {
   cursor: pointer;
 }
 .item-wiki-btn:hover { border-color: #60a5fa; color: #ffffff; }
+
+/* === PC & MOBILE PERFORMANCE / RESPONSIVENESS OPTIMIZATION === */
+button, .shop-card, .item-slot, .player-row, .trait-item, .mode-card, .corner-circle-btn, .recipe-tile {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.boot-skip-btn {
+  margin-top: 10px;
+  background: rgba(30, 41, 59, 0.92);
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+}
+.boot-skip-btn:hover { background: #0284c7; color: #fff; }
+.menu-floating-art { will-change: transform; }
+#battle-canvas { transform: translateZ(0); }
+#bottom-hud, #left-hud, #right-hud, #inspector-card {
+  contain: layout style;
+}
+body.is-mobile-land .menu-card,
+body.is-mobile-land #top-hud,
+body.is-mobile-land #bottom-hud,
+body.is-mobile-land #inspector-card,
+body.is-mobile-land .trait-popover,
+body.is-mobile-land .modal-content {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.is-mobile-land .shop-card,
+body.is-mobile-land .bench-slot,
+body.is-mobile-land .item-slot {
+  box-shadow: none;
+}
+body.is-mobile-land #boot-splash .ml-content,
+body.is-mobile-land #match-loading-overlay .ml-content {
+  padding: 14px 18px;
+}

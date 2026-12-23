@@ -3502,66 +3502,111 @@ const LOADING_TIPS = [
   '💡 Mẹo: Lên cấp 10 để roll tướng 5 vàng 3★ siêu mãn nhãn!'
 ];
 
-// === REAL GAME-ENGINE BOOT PRELOADER ===
+// === REAL GAME-ENGINE BOOT PRELOADER (CONCURRENT + PRIORITY + ZERO-STALL) ===
 function runBootPreloader() {
   const splash = document.getElementById('boot-splash');
   const fill = document.getElementById('boot-bar-fill');
   const status = document.getElementById('boot-status');
   const title = document.getElementById('boot-title');
+  const skipBtn = document.getElementById('boot-skip-btn');
   if (!splash) return;
 
-  const urls = new Set([
+  // Priority order: critical UI & arena first, then compact SVG items, then champion portraits
+  const priorityUrls = [
     'assets/chibi_game_avatar.jpg',
-    'assets/chibi_game_banner.jpg',
-    'assets/arena_bg.jpg'
-  ]);
-  CHAMPIONS.forEach(c => { if (c.sprite) urls.add(c.sprite); });
-  Object.values(ITEMS).forEach(it => { if (it.img) urls.add(it.img); });
+    'assets/arena_bg.jpg',
+    'assets/chibi_game_banner.jpg'
+  ];
+  const itemUrls = new Set();
+  const champUrls = new Set();
+  Object.values(ITEMS).forEach(it => { if (it.img) itemUrls.add(it.img); });
+  CHAMPIONS.forEach(c => { if (c.sprite) champUrls.add(c.sprite); });
 
-  const list = Array.from(urls);
-  let loaded = 0;
-  let finished = false;
+  const list = Array.from(new Set([...priorityUrls, ...itemUrls, ...champUrls]));
   const total = list.length;
+  let loaded = 0;
+  let failed = 0;
+  let cursor = 0;
+  let active = 0;
+  let finished = false;
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 920;
+  const CONCURRENCY = isMobile ? 6 : 10;
 
   function updateUI() {
     const pct = total > 0 ? Math.round((loaded / total) * 100) : 100;
     if (fill) fill.style.width = pct + '%';
-    if (status) status.textContent = `${pct}% (${loaded} / ${total})`;
+    if (status) {
+      status.textContent = failed > 0
+        ? `${pct}% (${loaded}/${total} • bỏ qua ${failed} tệp lỗi)`
+        : `${pct}% (${loaded} / ${total})`;
+    }
+    if (title) {
+      if (pct < 35) title.textContent = 'ĐANG NẠP ĐẤU TRƯỜNG 2.5D...';
+      else if (pct < 80) title.textContent = 'ĐANG NẠP TRANG BỊ & TƯỚNG...';
+      else if (pct < 100) title.textContent = 'HOÀN TẤT ĐỒNG BỘ...';
+    }
   }
 
   function finish() {
     if (finished) return;
     finished = true;
+    clearTimeout(maxWait);
+    clearTimeout(skipTimer);
     if (fill) fill.style.width = '100%';
-    if (status) status.textContent = `100% (${total} / ${total})`;
+    if (status) status.textContent = `100% (${loaded} / ${total})`;
     if (title) title.textContent = '✨ SẴN SÀNG!';
+    if (skipBtn) skipBtn.classList.add('hidden');
     setTimeout(() => {
       splash.classList.add('fade-out');
-      setTimeout(() => splash.classList.add('hidden'), 380);
-    }, 220);
+      setTimeout(() => splash.classList.add('hidden'), 320);
+    }, 180);
+  }
+
+  if (skipBtn) {
+    skipBtn.addEventListener('click', finish, { once: true });
+  }
+  // Show "Vào ngay" skip button on slow connections after 3.5s
+  const skipTimer = setTimeout(() => {
+    if (!finished && skipBtn) skipBtn.classList.remove('hidden');
+  }, 3500);
+  // Hard safety cap so players are never stuck on flaky WiFi/4G
+  const maxWait = setTimeout(finish, 14000);
+
+  function pump() {
+    while (!finished && active < CONCURRENCY && cursor < total) {
+      const url = list[cursor++];
+      active++;
+      const img = new Image();
+      img.decoding = 'async';
+      let settled = false;
+      const doneOne = (isErr = false) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(itemTimer);
+        if (isErr) failed++;
+        loaded++;
+        active--;
+        updateUI();
+        if (loaded >= total) finish();
+        else pump();
+      };
+      // Per-image timeout so 1 stalled asset never blocks the queue
+      const itemTimer = setTimeout(() => doneOne(true), 6000);
+      img.onload = () => {
+        // Only GPU-decode critical raster assets (avoids SVG decode stalls on mobile WebKit/Chrome)
+        if (img.decode && priorityUrls.includes(url)) {
+          img.decode().catch(() => {}).finally(() => doneOne(false));
+        } else {
+          doneOne(false);
+        }
+      };
+      img.onerror = () => doneOne(true);
+      img.src = url;
+    }
   }
 
   updateUI();
-  // Safety cap: never trap player forever on flaky mobile network
-  const maxWait = setTimeout(finish, 6000);
-
-  list.forEach(url => {
-    const img = new Image();
-    const doneOne = () => {
-      loaded++;
-      updateUI();
-      if (loaded >= total) {
-        clearTimeout(maxWait);
-        finish();
-      }
-    };
-    img.onload = () => {
-      if (img.decode) img.decode().catch(() => {}).finally(doneOne);
-      else doneOne();
-    };
-    img.onerror = doneOne;
-    img.src = url;
-  });
+  pump();
 }
 
 function playMatchTransition(onDone) {
