@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/chibi_game_banner.jpg" />
   <link rel="preload" as="image" href="assets/arena_bg.jpg" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=pro18" />
+  <link rel="stylesheet" href="style.css?v=pro19" />
 </head>
 <body>
   <!-- REAL GAME-ENGINE BOOT PRELOADER (shows immediately at 0ms until all assets finish!) -->
@@ -267,6 +267,9 @@
     <div class="modal-content augment-modal-box">
       <h2 id="aug-title">CHỌN LÕI NÂNG CẤP</h2>
       <p id="aug-subtitle">Chọn 1 trong 3 lõi để cường hóa đội hình! <strong id="aug-timer" style="color:#fbbf24;">⏱️ 20s</strong></p>
+      <div class="aug-timer-bar-track">
+        <div id="aug-timer-bar-fill" class="aug-timer-bar-fill"></div>
+      </div>
       <div id="aug-choices" class="aug-choices"></div>
     </div>
   </div>
@@ -369,11 +372,11 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="src/net.js?v=pro18"></script>
-  <script src="src/data.js?v=pro18"></script>
-  <script src="src/audio.js?v=pro18"></script>
-  <script src="src/combat.js?v=pro18"></script>
-  <script src="src/main.js?v=pro18"></script>
+  <script src="src/net.js?v=pro19"></script>
+  <script src="src/data.js?v=pro19"></script>
+  <script src="src/audio.js?v=pro19"></script>
+  <script src="src/combat.js?v=pro19"></script>
+  <script src="src/main.js?v=pro19"></script>
   <script>
     (function () {
       const fsBtn = document.getElementById('btn-fullscreen');

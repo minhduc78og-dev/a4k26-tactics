@@ -1215,14 +1215,26 @@ function openAugmentModal(tier) {
   document.getElementById('augment-modal').classList.remove('hidden');
 }
 
+function updateAugTimerUI() {
+  const timerEl = document.getElementById('aug-timer');
+  const barEl = document.getElementById('aug-timer-bar-fill');
+  const clamped = Math.max(0, augTimer);
+  if (timerEl) timerEl.textContent = `⏱️ ${Math.ceil(clamped)}s`;
+  if (barEl) {
+    const pct = Math.max(0, Math.min(100, (clamped / 20) * 100));
+    barEl.style.width = `${pct.toFixed(1)}%`;
+    barEl.classList.toggle('urgent', clamped <= 5);
+    barEl.classList.toggle('warn', clamped > 5 && clamped <= 10);
+  }
+}
+
 function renderAugmentModal() {
   const modal = document.getElementById('augment-modal');
   const titleMap = { silver: '🥈 LÕI BẠC', gold: '🥇 LÕI VÀNG', prismatic: '💎 LÕI KIM CƯƠNG' };
   const curTraits = computeTraits(state.board, true);
   const activeCount = Object.keys(TRAITS).reduce((n, tid) => n + ((curTraits[tid] || 0) >= TRAITS[tid].milestones[0] ? 1 : 0), 0);
   document.getElementById('aug-title').textContent = `${titleMap[augCurrentTier]} • Đang kích ${activeCount} Hệ`;
-  const timerEl = document.getElementById('aug-timer');
-  if (timerEl) timerEl.textContent = `⏱️ ${Math.max(0, Math.ceil(augTimer))}s`;
+  updateAugTimerUI();
 
   const box = document.getElementById('aug-choices');
   box.innerHTML = '';
@@ -1301,6 +1313,8 @@ function applyAugment(aug) {
     if (emptyIdx !== -1) {
       state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: 'cyber_hung', stars: 2, items: [] };
       checkStarUp('cyber_hung');
+    } else {
+      state.gold += 9; // Full bench fallback: exact value of 3g 2★!
     }
   }
   if (aug.id === 'g_duoc') {
@@ -1308,6 +1322,9 @@ function applyAugment(aug) {
     const emptyIdx = state.bench.findIndex(x => x === null);
     if (emptyIdx !== -1) {
       state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: 'duoc_tha_thinh', stars: 2, items: [] };
+      checkStarUp('duoc_tha_thinh');
+    } else {
+      state.gold += 6; // Full bench fallback: exact value of 2g 2★!
     }
   }
   if (aug.id === 's_wibu') {
@@ -1316,6 +1333,8 @@ function applyAugment(aug) {
     if (emptyIdx !== -1) {
       state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: 'hung_ngu', stars: 1, items: [] };
       checkStarUp('hung_ngu');
+    } else {
+      state.gold += 1; // Full bench fallback: exact value of 1g 1★!
     }
   }
   if (aug.id === 'p_crown') { state.itemBag.push('an_wibu'); state.gold += 10; }
@@ -3136,8 +3155,7 @@ function gameLoop(ts) {
     const augModalOpen = !augModal.classList.contains('hidden');
     if (augModalOpen) {
       augTimer -= dt;
-      const timerEl = document.getElementById('aug-timer');
-      if (timerEl) timerEl.textContent = `⏱️ ${Math.max(0, Math.ceil(augTimer))}s`;
+      updateAugTimerUI();
       if (augTimer <= 0) {
         applyAugment(augChoicesState[0]);
         augModal.classList.add('hidden');
@@ -4197,8 +4215,7 @@ function tickTimersRealTime() {
     const augModalOpen = augModal && !augModal.classList.contains('hidden');
     if (augModalOpen) {
       augTimer -= dt;
-      const timerEl = document.getElementById('aug-timer');
-      if (timerEl) timerEl.textContent = `⏱️ ${Math.max(0, Math.ceil(augTimer))}s`;
+      updateAugTimerUI();
       if (augTimer <= 0) {
         applyAugment(augChoicesState[0]);
         augModal.classList.add('hidden');
