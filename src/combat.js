@@ -20,6 +20,8 @@ class CombatEngine {
     this.waifuTimerE = 0;
     this.gemTimerP = 0;
     this.gemTimerE = 0;
+    this.neonTimerP = 0;
+    this.neonTimerE = 0;
     this.stolenGold = 0;
 
     this.pTraits = playerTraits;
@@ -111,8 +113,18 @@ class CombatEngine {
       bonusMana += TRAITS.phu_thuy.effects[m].bonusMana;
     }
     if (traits.ky_yeu >= 2) {
-      const m = traits.ky_yeu >= 4 ? 4 : 2;
+      const m = traits.ky_yeu >= 10 ? 10 : traits.ky_yeu >= 7 ? 7 : traits.ky_yeu >= 4 ? 4 : 2;
       shield += TRAITS.ky_yeu.effects[m].teamShield;
+      if (m >= 7) as *= 1.3;
+    }
+    if (traits.cyberpunk >= 2) {
+      const m = traits.cyberpunk >= 6 ? 6 : traits.cyberpunk >= 4 ? 4 : 2;
+      const eff = TRAITS.cyberpunk.effects[m];
+      shield += eff.teamShield;
+      if (def.traits.includes('cyberpunk')) {
+        as *= (1 + eff.as);
+        ap += eff.ap;
+      }
     }
     if (def.traits.includes('wibu') && traits.wibu >= 3) {
       const m = traits.wibu >= 10 ? 10 : traits.wibu >= 7 ? 7 : traits.wibu >= 5 ? 5 : 3;
@@ -273,6 +285,22 @@ class CombatEngine {
       }
     }
 
+    // Cyberpunk 6: Neon Overload Beam!
+    if (this.pTraits.cyberpunk >= 6) {
+      this.neonTimerP += dt;
+      if (this.neonTimerP >= 1.55) {
+        this.neonTimerP = 0;
+        this.fireNeonBeam('player');
+      }
+    }
+    if (this.eTraits.cyberpunk >= 6) {
+      this.neonTimerE += dt;
+      if (this.neonTimerE >= 1.55) {
+        this.neonTimerE = 0;
+        this.fireNeonBeam('enemy');
+      }
+    }
+
     // Update entities
     for (const ent of this.entities) {
       if (!ent.alive) continue;
@@ -313,7 +341,7 @@ class CombatEngine {
         }
       }
 
-      // Khac Lua (Shurima 4-champ trait): Ascend every 5s (instant at 4!)
+      // Saiyan (4-champ trait): Transform every 5s (instant at 4!)
       if (ent.def.traits.includes('phun_lua') && eTraits.phun_lua >= 2) {
         const m = eTraits.phun_lua >= 4 ? 4 : eTraits.phun_lua >= 3 ? 3 : 2;
         const eff = TRAITS.phun_lua.effects[m];
@@ -326,7 +354,7 @@ class CombatEngine {
           ent.as *= (1 + eff.ascendAs * 0.5);
           ent.ap += eff.ascendAp;
           if (eff.instantAscend) ent.shield += 300;
-          this.addFloat(ent.x, ent.y - 34, '🔥 THĂNG HOA!', '#fde047');
+          this.addFloat(ent.x, ent.y - 34, '🔥 SIÊU SAIYAN!', '#fde047');
         }
       }
       // Red Bull ramp passive
@@ -490,6 +518,20 @@ class CombatEngine {
       }
     });
     this.addFloat(startX, startY, '💎 GEMINI BEAM!', '#34d399');
+  }
+
+  fireNeonBeam(team) {
+    const enemies = this.entities.filter(e => e.alive && e.team !== team);
+    if (!enemies.length) return;
+    const target = enemies[Math.floor(Math.random() * enemies.length)];
+    const startX = 480;
+    const startY = team === 'player' ? 470 : 45;
+    this.beams.push({ x1: startX, y1: startY, x2: target.x, y2: target.y, color: '#22d3ee', width: 12, life: 0.32, maxLife: 0.32 });
+    this.beams.push({ x1: startX, y1: startY, x2: target.x, y2: target.y, color: '#a855f7', width: 6, life: 0.32, maxLife: 0.32 });
+    this.dealDamage(null, target, 195, 'magic', true);
+    this.addEffect('ring', target.x, target.y, 44, '#22d3ee', 0.28);
+    this.addFloat(target.x, target.y - 26, '⚡ NEON!', '#22d3ee');
+    if (window.AudioSFX) AudioSFX.laser();
   }
 
   findTarget(ent) {

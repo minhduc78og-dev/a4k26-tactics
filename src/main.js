@@ -299,7 +299,9 @@ function checkUnlocks() {
     { id: 'unlock_tihon', ok: (traits.ti_hon || 0) >= 3 && (state.wins || 0) >= 2 },
     { id: 'unlock_gangster', ok: state.gold >= 50 || ((traits.gangster || 0) >= 4 && (state.wins || 0) >= 2) },
     { id: 'unlock_wibu', ok: state.level >= 9 || ((traits.wibu || 0) >= 7 && (state.wins || 0) >= 3) },
-    { id: 'doanh_nhan_banh_te', ok: (state.banhTeRolls || 0) >= 4 }
+    { id: 'doanh_nhan_banh_te', ok: (state.banhTeRolls || 0) >= 4 },
+    { id: 'ky_de_vuong', ok: (traits.ky_yeu || 0) >= 4 && (state.wins || 0) >= 3 },
+    { id: 'cyber_duc', ok: (traits.cyberpunk || 0) >= 4 && (state.wins || 0) >= 2 }
   ];
 
   checks.forEach(ch => {
@@ -3493,7 +3495,8 @@ function renderCustomLobby() {
 const LOADING_TIPS = [
   '💡 Mẹo: Roll 4 lần ở vòng 2.1 – 2.3 để mở khóa Doanh Nhân Bánh Tẻ!',
   '💡 Mẹo: 10 Anh Em Wibu kích hoạt Thánh Địa Isekai Tối Thượng bá sàn!',
-  '💡 Mẹo: Ghép đủ 4 tướng Khạc Lửa (Shurima) để Thăng Hoa ngay đầu trận!',
+  '💡 Mẹo: Ghép đủ 4 chiến binh Saiyan để Biến Hình ngay đầu trận!',
+  '💡 Mẹo: Kích hoạt Cyberpunk (4) & thắng 2 vòng để mở khóa Cross-Blade Đức!',
   '💡 Mẹo: Giữ 50 vàng để ăn tối đa +5 lợi tức mỗi vòng đấu!',
   '💡 Mẹo: Bấm vào người chơi khác trên bảng 8 nhà để soi trực tiếp trận đấu!',
   '💡 Mẹo: Lên cấp 10 để roll tướng 5 vàng 3★ siêu mãn nhãn!'

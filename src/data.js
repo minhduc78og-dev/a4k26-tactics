@@ -1,4 +1,4 @@
-// 16 TỘC / HỆ & DỮ LIỆU 27 TƯỚNG — HỘI ANH EM TACTICS
+// 19 TỘC / HỆ & DỮ LIỆU 47 TƯỚNG — A4K26 TACTICS
 
 const TRAITS = {
   wibu: {
@@ -16,25 +16,27 @@ const TRAITS = {
   },
   doanh_nhan: {
     id: 'doanh_nhan',
-    name: 'Doanh Nhân',
+    name: 'Đế Chế',
     icon: '💼',
-    milestones: [2, 4],
-    desc: 'Thưởng thêm Vàng sau mỗi vòng. Tướng Doanh Nhân tăng Máu & Sát thương theo số Vàng bạn đang giữ.',
+    milestones: [2, 4, 7],
+    desc: 'Thưởng thêm Vàng sau mỗi vòng. Tướng Đế Chế tăng Máu & ST theo số Vàng bạn đang giữ. Mốc (7): Tài Phiệt Tối Thượng!',
     effects: {
       2: { bonusGold: 1, hpPerGold: 4, label: '+1 Vàng/vòng, +4 Máu mỗi 1 vàng' },
-      4: { bonusGold: 3, hpPerGold: 10, label: '+3 Vàng/vòng, +10 Máu & +1 AD mỗi 1 vàng' }
+      4: { bonusGold: 3, hpPerGold: 10, label: '+3 Vàng/vòng, +10 Máu & +1 AD mỗi 1 vàng' },
+      7: { bonusGold: 6, hpPerGold: 18, label: 'TÀI PHIỆT (7): +6 Vàng/vòng, +18 Máu & +2 AD mỗi 1 vàng!' }
     }
   },
   gangster: {
     id: 'gangster',
-    name: 'Gangster',
+    name: 'Bạo Loạn',
     icon: '🕶️',
-    milestones: [2, 4, 6],
+    milestones: [2, 4, 6, 7],
     desc: 'Tăng Sát thương (AD) & Chí mạng. Hạ gục kẻ địch giúp hồi 15% Máu và tăng mạnh Tốc đánh.',
     effects: {
       2: { ad: 18, crit: 0.2, label: '+18 AD, +20% Chí mạng' },
       4: { ad: 40, crit: 0.35, label: '+40 AD, +35% Chí mạng' },
-      6: { ad: 75, crit: 0.55, label: '+75 AD, +55% Chí mạng, Cuồng nộ!' }
+      6: { ad: 75, crit: 0.55, label: '+75 AD, +55% Chí mạng, Cuồng nộ!' },
+      7: { ad: 120, crit: 0.75, label: 'TRÙM BẠO LOẠN (7): +120 AD, +75% Chí mạng, Hủy diệt!' }
     }
   },
   phu_thuy: {
@@ -51,18 +53,20 @@ const TRAITS = {
   },
   ky_yeu: {
     id: 'ky_yeu',
-    name: 'Kỷ Yếu',
+    name: 'Kỷ Yếu Đoàn',
     icon: '📸',
-    milestones: [2, 4],
-    desc: 'Đầu trận tạo Lá chắn cho toàn đội. Khi tướng Kỷ Yếu sắp gục, kích hoạt "Tạo Dáng Lần Cuối" bất tử 1.5s!',
+    milestones: [2, 4, 7, 10],
+    desc: 'Đầu trận tạo Lá chắn cho toàn đội + Bất tử 1.5s khi sắp gục. Mốc KIM CƯƠNG (10): Hào Quang Thanh Xuân bá sàn!',
     effects: {
       2: { teamShield: 160, lastStand: true, label: '+160 Khiên toàn đội + Bất tử 1.5s' },
-      4: { teamShield: 380, lastStand: true, label: '+380 Khiên toàn đội + Bất tử 1.5s & Hồi máu' }
+      4: { teamShield: 360, lastStand: true, label: '+360 Khiên toàn đội + Bất tử 1.5s & Hồi máu' },
+      7: { teamShield: 700, lastStand: true, label: '+700 Khiên toàn đội + Bất tử 2.0s & +30% TĐ!' },
+      10: { teamShield: 1600, lastStand: true, label: 'KIM CƯƠNG (10): +1600 Khiên đội + Bất tử + Bá Sàn!' }
     }
   },
   cau_thu: {
     id: 'cau_thu',
-    name: 'Cầu Thủ',
+    name: 'Sân Cỏ',
     icon: '⚽',
     milestones: [2, 4],
     desc: 'Tăng Tốc đánh. Mỗi đòn đánh thứ 4 sút bóng cực mạnh gây sát thương lan.',
@@ -73,7 +77,7 @@ const TRAITS = {
   },
   ti_hon: {
     id: 'ti_hon',
-    name: 'Tí Hon (Mini)',
+    name: 'Tí Hon',
     icon: '💎',
     milestones: [2, 3, 4],
     desc: 'Nhỏ nhưng có võ! Tăng Né tránh & Tốc đánh. Mốc (4) bắn tia Ngọc Gemini liên tục.',
@@ -85,7 +89,7 @@ const TRAITS = {
   },
   ho_phap: {
     id: 'ho_phap',
-    name: 'Hộ Pháp (Tank)',
+    name: 'Hộ Pháp',
     icon: '🛡️',
     milestones: [2, 4, 6],
     desc: 'Tuyến đầu bất khả xâm phạm! Tăng mạnh Máu tối đa và Giáp cho các Hộ Pháp.',
@@ -97,7 +101,7 @@ const TRAITS = {
   },
   vien_kich: {
     id: 'vien_kich',
-    name: 'Viễn Kích (Xạ Thủ)',
+    name: 'Thiện Xạ',
     icon: '🏹',
     milestones: [2, 4],
     desc: 'Bắn tỉa tầm xa! Tăng thêm +1 ô Tầm đánh và gây thêm Sát thương theo khoảng cách.',
@@ -193,19 +197,31 @@ const TRAITS = {
   },
   phun_lua: {
     id: 'phun_lua',
-    name: 'Khạc Lửa (Shurima)',
+    name: 'Saiyan',
     icon: '🔥',
     milestones: [2, 3, 4],
-    desc: 'Đúng 4 tướng như Shurima! Mỗi 5s Thăng Hoa hồi Máu & tăng mạnh AP/Tốc đánh. Mốc (4): Thăng Hoa đầu trận & Hỏa Diệm Bộc Phát!',
+    desc: 'Đúng 4 chiến binh Saiyan! Mỗi 5s Biến Hình hồi Máu & tăng mạnh AP/Tốc đánh. Mốc (4): Siêu Saiyan ngay đầu trận + 300 Khiên!',
     effects: {
       2: { ascendAs: 0.20, ascendAp: 25, ascendHeal: 0.14, label: 'Mỗi 5s hồi 14% Máu, +20% TĐ, +25 AP' },
       3: { ascendAs: 0.35, ascendAp: 45, ascendHeal: 0.22, label: 'Mỗi 5s hồi 22% Máu, +35% TĐ, +45 AP' },
-      4: { ascendAs: 0.55, ascendAp: 75, ascendHeal: 0.30, instantAscend: true, label: 'THĂNG HOA NGAY: +55% TĐ, +75 AP, Khiên 300!' }
+      4: { ascendAs: 0.55, ascendAp: 75, ascendHeal: 0.30, instantAscend: true, label: 'SIÊU SAIYAN NGAY: +55% TĐ, +75 AP, Khiên 300!' }
+    }
+  },
+  cyberpunk: {
+    id: 'cyberpunk',
+    name: 'Cyberpunk',
+    icon: '⚡',
+    milestones: [2, 4, 6],
+    desc: 'Đúng 6 chiến binh Neo-A4K26! Đầu trận nhận Lá chắn Nano, tăng Tốc đánh & AP. Mốc (6): Liên tục bắn Tia Neon Quá Tải!',
+    effects: {
+      2: { teamShield: 180, as: 0.20, ap: 20, label: '+180 Khiên Nano, +20% TĐ, +20 AP' },
+      4: { teamShield: 380, as: 0.40, ap: 45, label: '+380 Khiên Nano, +40% TĐ, +45 AP' },
+      6: { teamShield: 680, as: 0.65, ap: 80, neonBeam: true, label: 'QUÁ TẢI (6): +680 Khiên, +65% TĐ, +80 AP + TIA NEON!' }
     }
   }
 };
 
-// === DANH SÁCH 27 TƯỚNG ===
+// === DANH SÁCH 47 TƯỚNG ===
 const CHAMPIONS = [
   // === ĐỖ THÀNH HÙNG (3 PHIÊN BẢN TANKER) ===
   {
@@ -305,8 +321,8 @@ const CHAMPIONS = [
   },
   {
     id: 'duoc_phun_lua',
-    name: 'Siêu Saiyan Khạc Lửa',
-    short: 'Saiyan',
+    name: 'Kakarot Khạc Lửa',
+    short: 'Kakarot',
     cost: 4,
     traits: ['phu_thuy', 'wibu', 'vien_kich', 'phun_lua'],
     role: 'Pháp Sư Chủ Lực (AP)',
@@ -652,7 +668,7 @@ const CHAMPIONS = [
     skillPower: [370, 630, 2200]
   },
 
-  // === 3 TƯỚNG KHẠC LỬA THẦN TỘC (SHURIMA 4 TƯỚNG CÙNG SAIYAN) ===
+  // === 3 TƯỚNG KHẠC LỬA (SAIYAN 4 TƯỚNG CÙNG KAKAROT) ===
   {
     id: 'khac_1',
     name: 'Kính Râm Khạc Laze',
@@ -727,7 +743,7 @@ const CHAMPIONS = [
     hp: 960, armor: 38, ad: 96, as: 0.94, range: 2, maxMana: 75, startMana: 30,
     color: '#ea580c', accent: '#facc15', avatar: '🕶️', sprite: 'assets/unlock_gangster.png', artPos: '50% 42%',
     unlockable: true,
-    unlockHint: 'Tích lũy ≥ 50 Vàng, hoặc kích hoạt Gangster (4) & thắng 2 vòng',
+    unlockHint: 'Tích lũy ≥ 50 Vàng, hoặc kích hoạt Bạo Loạn (4) & thắng 2 vòng',
     starUpQuote: 'Mặt nạ lên, cả khu này quỳ xuống!',
     skillName: 'Bão Độc Phố Đêm',
     skillDesc: 'Xả sát thương diện rộng (360/580/1200) ST vật lý, Câm lặng 1.4s & +30% Tốc đánh!',
@@ -768,6 +784,197 @@ const CHAMPIONS = [
     skillDesc: 'Nội tại: Thắng vòng đấu nhận 1 tướng lên hàng chờ (nếu đầy sẽ đổi thành Vàng!). Kỹ năng: Tạo khiên (260/420/680) & gây ST xung quanh.',
     skillType: 'handshake_heal',
     skillPower: [260, 420, 680]
+  },
+
+  // === 6 TƯỚNG KỶ YẾU ĐOÀN & ĐẾ CHẾ (TỪ 1G -> 5G + TƯỚNG ẨN) ===
+  {
+    id: 'ky_shh',
+    name: 'Thần Dậu Duy Bính',
+    short: 'Duy Bính',
+    cost: 1,
+    traits: ['ky_yeu', 'sat_thu', 'mom_chua'],
+    role: 'Sát Thủ Câm Lặng',
+    hp: 640, armor: 26, ad: 58, as: 0.85, range: 1, maxMana: 65, startMana: 25,
+    color: '#0f172a', accent: '#c084fc', avatar: '🤫', sprite: 'assets/ky_shh.png', artPos: '50% 35%',
+    backlineJump: true,
+    starUpQuote: 'Suỵt... Thần Dậu Duy Bính đến rồi!',
+    skillName: 'Mổ Câm Lặng (Dậu)',
+    skillDesc: 'Đầy mana: Lướt bóng tím ra sau hàng sau địch, gây (175/275/460) ST & Câm lặng 1.6s!',
+    skillType: 'strike_buff',
+    skillPower: [175, 275, 460]
+  },
+  {
+    id: 'ky_bong_hoa',
+    name: 'Thiếu Gia Bàn Đầu',
+    short: 'Thiếu Gia',
+    cost: 2,
+    traits: ['ky_yeu', 'doanh_nhan', 'wibu'],
+    role: 'Hỗ Trợ Hồi Máu',
+    hp: 710, armor: 30, ad: 50, as: 0.78, range: 3, maxMana: 70, startMana: 25,
+    color: '#eab308', accent: '#fef08a', avatar: '🌹', sprite: 'assets/ky_left.png', artPos: '50% 38%',
+    starUpQuote: 'Bông hoa này tặng cả đội!',
+    skillName: 'Khoe Hoa Hồng Vàng',
+    skillDesc: 'Tặng hoa hồng cho 2 đồng minh thấp máu nhất, hồi (190/310/520) Máu & +25% Tốc đánh!',
+    skillType: 'love_meter',
+    skillPower: [190, 310, 520]
+  },
+  {
+    id: 'ky_kinh_can',
+    name: 'Trùm Kính Cận',
+    short: 'Kính Cận',
+    cost: 3,
+    traits: ['ky_yeu', 'doanh_nhan', 'phu_thuy'],
+    role: 'Pháp Sư Xuyên Phá',
+    hp: 780, armor: 30, ad: 60, as: 0.84, range: 3, maxMana: 75, startMana: 30,
+    color: '#4f46e5', accent: '#38bdf8', avatar: '👓', sprite: 'assets/ky_center.png', artPos: '50% 38%',
+    starUpQuote: 'Hất cằm một cái là bay màu!',
+    skillName: 'Hất Cằm Phán Quyết',
+    skillDesc: 'Bắn tia laser xanh-tím xuyên thẳng kẻ địch gây (290/460/840) ST phép & Choáng 0.8s!',
+    skillType: 'laser_beam',
+    skillPower: [290, 460, 840]
+  },
+  {
+    id: 'ky_ok_boss',
+    name: 'Đạo Sĩ Ấn Quyết',
+    short: 'Ấn Quyết',
+    cost: 3,
+    traits: ['ky_yeu', 'gangster', 'phu_thuy'],
+    role: 'Pháp Sư Khói Độc',
+    hp: 840, armor: 34, ad: 62, as: 0.82, range: 2, maxMana: 70, startMana: 25,
+    color: '#7c2d12', accent: '#a3e635', avatar: '👌', sprite: 'assets/ky_ok_boss.png', artPos: '50% 35%',
+    starUpQuote: 'Kết ấn xong là xong phim!',
+    skillName: 'Kết Ấn Đa Tầng',
+    skillDesc: 'Tạo vùng khói độc axit rút (52/84/145) ST phép mỗi 0.5s trong 4.5s!',
+    skillType: 'poison_zone',
+    skillPower: [52, 84, 145]
+  },
+  {
+    id: 'ky_dong_ho',
+    name: 'Chủ Tịch Chốt Đơn',
+    short: 'Chủ Tịch',
+    cost: 4,
+    traits: ['ky_yeu', 'doanh_nhan', 'dau_si'],
+    role: 'Đấu Sĩ Vest Đen',
+    hp: 1180, armor: 48, ad: 84, as: 0.86, range: 1, maxMana: 80, startMana: 30,
+    color: '#1e293b', accent: '#fbbf24', avatar: '⌚', sprite: 'assets/ky_right.png', artPos: '50% 36%',
+    passive: 'steal_gold',
+    starUpQuote: 'Đồng hồ reo là tiền về!',
+    skillName: 'Vung Đồng Hồ Vàng',
+    skillDesc: 'Nội tại: 25% cướp +1 Vàng khi đánh (tối đa 2g/trận). Kỹ năng: Nện đất tạo vết nứt gây (280/450/920) ST & Choáng 1.2s!',
+    skillType: 'mech_slam',
+    skillPower: [280, 450, 920]
+  },
+  {
+    id: 'ky_de_vuong',
+    name: 'Tứ Hoàng Kỷ Yếu',
+    short: 'Tứ Hoàng',
+    cost: 5,
+    traits: ['ky_yeu', 'doanh_nhan', 'gangster'],
+    role: 'Huyền Thoại Ẩn 5 Vàng',
+    hp: 1290, armor: 54, ad: 102, as: 0.96, range: 2, maxMana: 90, startMana: 40,
+    color: '#991b1b', accent: '#fde047', avatar: '👟', sprite: 'assets/ky_de_vuong.png', artPos: '50% 35%',
+    unlockable: true,
+    unlockHint: 'Kích hoạt Kỷ Yếu Đoàn (4) & thắng 3 vòng đấu',
+    starUpQuote: 'Áo vest vắt vai — cả sân quỳ xuống!',
+    skillName: 'Đạp Đổ Sân Cỏ',
+    skillDesc: 'Tung sóng xung kích hoàng kim toàn sân gây (390/660/2400) ST chuẩn, hồi 20% Máu đội & Choáng 1.2s!',
+    skillType: 'heartbreak_nova',
+    skillPower: [390, 660, 2400]
+  },
+
+  // === 6 TƯỚNG CYBERPUNK NEO-A4K26 (1G -> 5G + TƯỚNG ẨN) ===
+  {
+    id: 'cyber_hieu',
+    name: 'Glitch-Runner Hiếu',
+    short: 'Glitch Hiếu',
+    cost: 1,
+    traits: ['cyberpunk', 'cau_thu'],
+    role: 'Đấu Sĩ Tốc Biến',
+    hp: 690, armor: 30, ad: 54, as: 0.84, range: 1, maxMana: 65, startMana: 20,
+    color: '#0ea5e9', accent: '#f43f5e', avatar: '⚡', sprite: 'assets/cyber_hieu.png', artPos: '50% 36%',
+    starUpQuote: 'Bế anh đi, anh gánh hết!',
+    skillName: 'Lướt Sóng Glitch',
+    skillDesc: 'Tạo lá chắn Nano (200/320/480) và húc xuyên gây (140/220/360) ST vật lý!',
+    skillType: 'scooter_dash',
+    skillPower: [140, 220, 360]
+  },
+  {
+    id: 'cyber_na',
+    name: 'Zero-Code V7',
+    short: 'Zero-Code',
+    cost: 2,
+    traits: ['cyberpunk', 'vien_kich'],
+    role: 'Xạ Thủ Mã Vạch',
+    hp: 620, armor: 24, ad: 64, as: 0.88, range: 4, maxMana: 70, startMana: 20,
+    color: '#e2e8f0', accent: '#38bdf8', avatar: '🧬', sprite: 'assets/cyber_na.png', artPos: '50% 36%',
+    starUpQuote: 'Quét mã vạch — xóa dữ liệu địch!',
+    skillName: 'Đạn Quét Mã Vạch',
+    skillDesc: 'Bắn quả cầu xung điện gây (200/320/520) ST diện rộng & nổ tia neon!',
+    skillType: 'aoe_ball',
+    skillPower: [200, 320, 520]
+  },
+  {
+    id: 'cyber_hung',
+    name: 'Crimson-Mech Hùng',
+    short: 'Crimson Hùng',
+    cost: 3,
+    traits: ['cyberpunk', 'ho_phap', 'dau_si'],
+    role: 'Hộ Pháp Hỏa Giáp',
+    hp: 1080, armor: 52, ad: 72, as: 0.78, range: 1, maxMana: 85, startMana: 35,
+    color: '#b91c1c', accent: '#fca5a5', avatar: '🤖', sprite: 'assets/cyber_hung.png', artPos: '50% 38%',
+    starUpQuote: 'Giáp đỏ kích hoạt — không thể xuyên thủng!',
+    skillName: 'Chấn Động Hỏa Giáp',
+    skillDesc: 'Bung giáp đỏ và nện đất gây (260/420/760) ST diện rộng, Hất tung 1.2s!',
+    skillType: 'mech_slam',
+    skillPower: [260, 420, 760]
+  },
+  {
+    id: 'cyber_manh',
+    name: 'Vibe-Pulse Mạnh',
+    short: 'Vibe Mạnh',
+    cost: 3,
+    traits: ['cyberpunk', 'gangster', 'phu_thuy'],
+    role: 'Pháp Sư Sóng Âm',
+    hp: 760, armor: 30, ad: 64, as: 0.86, range: 3, maxMana: 70, startMana: 25,
+    color: '#7c3aed', accent: '#c084fc', avatar: '🎧', sprite: 'assets/cyber_manh.png', artPos: '50% 38%',
+    starUpQuote: 'Bật bass lên — cả sàn rung chuyển!',
+    skillName: 'Sóng Bass Quá Tải',
+    skillDesc: 'Phóng sóng âm neon diện rộng gây (270/440/780) ST phép & Câm lặng 1.4s!',
+    skillType: 'rap_aoe',
+    skillPower: [270, 440, 780]
+  },
+  {
+    id: 'cyber_dung',
+    name: 'Kuro-Neon Dũng',
+    short: 'Kuro Dũng',
+    cost: 4,
+    traits: ['cyberpunk', 'wibu', 'sat_thu'],
+    role: 'Sát Thủ Neon',
+    hp: 890, armor: 36, ad: 88, as: 0.94, range: 1, maxMana: 70, startMana: 25,
+    color: '#0284c7', accent: '#38bdf8', avatar: '💠', sprite: 'assets/cyber_dung.png', artPos: '46% 36%',
+    backlineJump: true,
+    starUpQuote: 'Tia neon lóe sáng — kết liễu trong bóng tối!',
+    skillName: 'Trảm Ảnh Kuro-Neon',
+    skillDesc: 'Đầy mana: Lướt bóng tím ra sau hàng sau địch, chém (320/520/1020) ST & +35% Tốc đánh!',
+    skillType: 'strike_buff',
+    skillPower: [320, 520, 1020]
+  },
+  {
+    id: 'cyber_duc',
+    name: 'Cross-Blade Đức',
+    short: 'Cross Đức',
+    cost: 5,
+    traits: ['cyberpunk', 'doanh_nhan', 'phu_thuy'],
+    role: 'Huyền Thoại Ẩn 5 Vàng',
+    hp: 1240, armor: 50, ad: 98, as: 0.98, range: 4, maxMana: 85, startMana: 45,
+    color: '#1e1b4b', accent: '#e0f2fe', avatar: '✝️', sprite: 'assets/cyber_duc.png', artPos: '50% 36%',
+    unlockable: true,
+    unlockHint: 'Kích hoạt Cyberpunk (4) & thắng 2 vòng đấu',
+    starUpQuote: 'Thánh giá bạc phát sáng — phá vỡ mọi tường lửa!',
+    skillName: 'Tia Phán Quyết Thánh Giá',
+    skillDesc: 'Bắn tia laser điện từ xuyên toàn bàn cờ gây (390/660/2350) ST phép & Choáng 1.1s!',
+    skillType: 'laser_beam',
+    skillPower: [390, 660, 2350]
   }
 ];
 
@@ -834,11 +1041,11 @@ const ITEMS = {
 
   // 6 Ấn Tộc/Hệ ghép từ Xẻng Vàng!
   an_wibu: { id: 'an_wibu', name: 'Ấn Anh Em Wibu', icon: '🌸', img: 'assets/items/an_wibu.svg', desc: '+20 AP, Tướng nhận thêm hệ Anh Em Wibu!', ap: 20, grantTrait: 'wibu' },
-  an_gangster: { id: 'an_gangster', name: 'Ấn Gangster', icon: '🕶️', img: 'assets/items/an_gangster.svg', desc: '+18 AD, +15% Chí mạng, Tướng nhận thêm hệ Gangster!', ad: 18, crit: 0.15, grantTrait: 'gangster' },
+  an_gangster: { id: 'an_gangster', name: 'Ấn Bạo Loạn', icon: '🕶️', img: 'assets/items/an_gangster.svg', desc: '+18 AD, +15% Chí mạng, Tướng nhận thêm hệ Bạo Loạn!', ad: 18, crit: 0.15, grantTrait: 'gangster' },
   an_ti_hon: { id: 'an_ti_hon', name: 'Ấn Tí Hon', icon: '💎', img: 'assets/items/an_ti_hon.svg', desc: '+150 Máu, +10% Tốc đánh, Tướng nhận thêm hệ Tí Hon!', hp: 150, as: 0.10, grantTrait: 'ti_hon' },
   an_ho_phap: { id: 'an_ho_phap', name: 'Ấn Hộ Pháp', icon: '🛡️', img: 'assets/items/an_ho_phap.svg', desc: '+25 Giáp, +150 Máu, Tướng nhận thêm hệ Hộ Pháp!', armor: 25, hp: 150, grantTrait: 'ho_phap' },
   an_phu_thuy: { id: 'an_phu_thuy', name: 'Ấn Phù Thủy', icon: '🔮', img: 'assets/items/an_phu_thuy.svg', desc: '+20 Mana đầu, +18 AP, Tướng nhận thêm hệ Phù Thủy!', startMana: 20, ap: 18, grantTrait: 'phu_thuy' },
-  an_cau_thu: { id: 'an_cau_thu', name: 'Ấn Cầu Thủ', icon: '⚽', img: 'assets/items/an_cau_thu.svg', desc: '+25% Tốc đánh, +14 AD, Tướng nhận thêm hệ Cầu Thủ!', as: 0.25, ad: 14, grantTrait: 'cau_thu' },
+  an_cau_thu: { id: 'an_cau_thu', name: 'Ấn Sân Cỏ', icon: '⚽', img: 'assets/items/an_cau_thu.svg', desc: '+25% Tốc đánh, +14 AD, Tướng nhận thêm hệ Sân Cỏ!', as: 0.25, ad: 14, grantTrait: 'cau_thu' },
 
   // Dụng cụ tháo đồ (tặng mỗi 3 vòng giao tranh PvP!)
   gang_thao_do: { id: 'gang_thao_do', name: 'Găng Tháo Đồ', icon: '🧤', img: 'assets/items/gang_thao_do.svg', desc: 'Dùng lên tướng để tháo toàn bộ trang bị trả về kho (Tiêu hao 1 lần).', isRemover: true }
