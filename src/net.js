@@ -52,6 +52,7 @@ const NetSync = (() => {
         roomRef.child('members').off();
         roomRef.child('fillBots').off();
         roomRef.child('gameStart').off();
+        roomRef.child('phaseSync').off();
         roomRef.child('toasts').off();
       } catch (e) {}
       roomRef = null;
@@ -160,6 +161,16 @@ const NetSync = (() => {
     ref.once('value').then((snap) => {
       if (!snap.exists()) {
         setStatus(`🔴 Không tìm thấy phòng ${roomCode}`);
+        return;
+      }
+      const roomData = snap.val() || {};
+      const existingMembers = roomData.members ? Object.keys(roomData.members) : [];
+      if (roomData.status === 'playing' && !existingMembers.includes(myId)) {
+        setStatus(`🔴 Phòng ${roomCode} đã bắt đầu trận rồi!`);
+        return;
+      }
+      if (existingMembers.length >= 8 && !existingMembers.includes(myId)) {
+        setStatus(`🔴 Phòng ${roomCode} đã đủ 8/8 người chơi!`);
         return;
       }
       const memberData = {
@@ -306,6 +317,7 @@ const NetSync = (() => {
     fetchGlobalLeaderboard,
     destroy: detachRoom,
     getMyPeerId: () => myId,
+    getRoomCode: () => roomCode,
     isHost: () => isHost,
     isConnected: () => connected,
     getStatus: () => statusText

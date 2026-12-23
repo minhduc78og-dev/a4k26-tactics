@@ -177,7 +177,7 @@ function initGame(customMembers = null) {
     avatar: m.avatar || AVATARS[i % AVATARS.length],
     hp: 100,
     level: 2,
-    isMe: !!m.isMe || (m.name === state.playerName && i === 0),
+    isMe: Array.isArray(customMembers) && customMembers.length > 0 ? !!m.isMe : true,
     isBot: false,
     board: [],
     augments: [],
@@ -202,6 +202,8 @@ function initGame(customMembers = null) {
       bIdx++;
     }
   }
+  // CRITICAL 8-PLAYER FIX: Ensure local player (isMe) is ALWAYS at state.lobby[0] on every client!
+  state.lobby.sort((a, b) => (a.isMe ? -1 : b.isMe ? 1 : 0));
   state.initialPlayerCount = state.lobby.length;
   state.scoutingIdx = null;
   refreshAllBotBoards();
@@ -219,16 +221,38 @@ function initGame(customMembers = null) {
   renderAll();
 }
 
+function seededRand(seedStr) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h += 0x6D2B79F5;
+    let t = h;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function pickNextOpponent() {
   state.pvpPairings = [];
   state.isFightingGhost = false;
+  // Canonical ordering by peerId + seeded shuffle so ALL 8 clients compute IDENTICAL pairings!
   const alive = state.lobby
     .map((p, idx) => ({ p, idx }))
     .filter(x => x.p.hp > 0)
+    .sort((a, b) => String(a.p.peerId).localeCompare(String(b.p.peerId)))
     .map(x => x.idx);
 
+  const isOnline = typeof NetSync !== 'undefined' && NetSync.isConnected() && NetSync.getRoomCode();
+  const rng = isOnline
+    ? seededRand(`${NetSync.getRoomCode()}_R${state.round}`)
+    : Math.random;
+
   for (let i = alive.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [alive[i], alive[j]] = [alive[j], alive[i]];
   }
 
@@ -238,7 +262,7 @@ function pickNextOpponent() {
   if (alive.length % 2 === 1 && alive.length >= 3) {
     const oddIdx = alive[alive.length - 1];
     const others = alive.filter(idx => idx !== oddIdx);
-    const ghostOwner = others[Math.floor(Math.random() * others.length)];
+    const ghostOwner = others[Math.floor(rng() * others.length)];
     state.pvpPairings.push({ a: oddIdx, b: ghostOwner, isGhost: true });
   }
 
