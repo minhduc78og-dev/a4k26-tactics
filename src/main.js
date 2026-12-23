@@ -4243,7 +4243,7 @@ function returnToMainMenu() {
   if (typeof NetSync !== 'undefined') NetSync.destroy();
   document.getElementById('app').classList.add('hidden');
   document.getElementById('main-menu').classList.remove('hidden');
-  document.getElementById('menu-home-view').classList.remove('hidden');
+  document.getElementById('menu-home-view').classList.add('hidden');
   document.getElementById('menu-lobby-view').classList.add('hidden');
 }
 

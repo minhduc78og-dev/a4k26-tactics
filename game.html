@@ -14,7 +14,7 @@
   <link rel="preload" as="image" href="assets/arena_bg.jpg" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
   <link rel="apple-touch-icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=pro25" />
+  <link rel="stylesheet" href="style.css?v=pro26" />
 </head>
 <body>
   <!-- REAL GAME-ENGINE BOOT PRELOADER (shows immediately at 0ms until all assets finish!) -->
@@ -103,19 +103,34 @@
       </div>
     </div>
 
-    <!-- BOTTOM RIGHT: Mode Selector + Iconic Big PLAY Button -->
+    <!-- BOTTOM RIGHT: Single Iconic Big PLAY Button (opens Mode Picker!) -->
     <div class="tft-play-cluster">
-      <div id="menu-home-view" class="tft-mode-row">
-        <button id="btn-mode-ai" type="button" class="tft-mode-chip active-ai">
-          <span>🤖</span> Đấu Với Máy
-        </button>
-        <button id="btn-mode-friends" type="button" class="tft-mode-chip">
-          <span>👥</span> Chơi Với Bạn
-        </button>
-      </div>
       <button id="btn-tft-play" type="button" class="tft-play-btn">
         <span class="tft-play-inner">PLAY • CHƠI NGAY</span>
       </button>
+    </div>
+
+    <!-- MODE PICKER OVERLAY (opens when clicking PLAY!) -->
+    <div id="menu-home-view" class="tft-mode-modal hidden">
+      <div class="tft-mode-backdrop" id="tft-mode-backdrop"></div>
+      <div class="tft-mode-box">
+        <div class="tft-pop-head">
+          <strong>⚔️ CHỌN CHẾ ĐỘ CHƠI</strong>
+          <button id="btn-close-mode-pop" type="button" class="insp-close-btn">✕</button>
+        </div>
+        <div class="tft-mode-grid">
+          <button id="btn-mode-ai" type="button" class="tft-mode-card ai">
+            <span class="tmc-ico">🤖</span>
+            <strong>ĐẤU VỚI MÁY</strong>
+            <small>8 nhà • 7 Bot thông minh giữ bài thật, đủ Lõi & Đồ</small>
+          </button>
+          <button id="btn-mode-friends" type="button" class="tft-mode-card friends">
+            <span class="tmc-ico">👥</span>
+            <strong>CHƠI VỚI BẠN</strong>
+            <small>Tạo / vào phòng online 8 người, soi trận trực tiếp</small>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- PROFILE POPOVER (Name + Linh Thú Picker — toggles when clicking top-left profile!) -->
@@ -468,11 +483,11 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="src/net.js?v=pro25"></script>
-  <script src="src/data.js?v=pro25"></script>
-  <script src="src/audio.js?v=pro25"></script>
-  <script src="src/combat.js?v=pro25"></script>
-  <script src="src/main.js?v=pro25"></script>
+  <script src="src/net.js?v=pro26"></script>
+  <script src="src/data.js?v=pro26"></script>
+  <script src="src/audio.js?v=pro26"></script>
+  <script src="src/combat.js?v=pro26"></script>
+  <script src="src/main.js?v=pro26"></script>
   <script>
     (function () {
       // TFT Lobby quick bindings: Profile popover, Nav buttons, Play button, Fullscreen, PWA Install (Android + iOS)
@@ -495,7 +510,11 @@
       profClose?.addEventListener('click', () => profPop?.classList.add('hidden'));
       document.getElementById('btn-nav-planner')?.addEventListener('click', () => document.getElementById('btn-menu-wiki')?.click());
       document.getElementById('btn-nav-records')?.addEventListener('click', () => document.getElementById('btn-menu-records')?.click());
-      document.getElementById('btn-tft-play')?.addEventListener('click', () => document.getElementById('btn-mode-ai')?.click());
+      const modeModal = document.getElementById('menu-home-view');
+      document.getElementById('btn-tft-play')?.addEventListener('click', () => modeModal?.classList.remove('hidden'));
+      document.getElementById('btn-close-mode-pop')?.addEventListener('click', () => modeModal?.classList.add('hidden'));
+      document.getElementById('tft-mode-backdrop')?.addEventListener('click', () => modeModal?.classList.add('hidden'));
+      document.getElementById('btn-mode-ai')?.addEventListener('click', () => modeModal?.classList.add('hidden'));
       document.getElementById('btn-menu-fs')?.addEventListener('click', () => document.getElementById('btn-fullscreen')?.click());
 
       // PWA Install Prompt (Android 1-tap native + iPhone Safari guide)

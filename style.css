@@ -4116,8 +4116,11 @@ body.is-mobile-land #match-loading-overlay .ml-content {
 .tft-lobby {
   background: url('assets/chibi_game_banner.jpg') center / cover no-repeat, #0b0f19 !important;
   padding: 0 !important;
-  display: block !important;
+  display: block;
   overflow: hidden;
+}
+.tft-lobby.hidden {
+  display: none !important;
 }
 .tft-bg-art {
   opacity: 0.25;
@@ -4398,6 +4401,73 @@ body.is-mobile-land #match-loading-overlay .ml-content {
   font-weight: 900;
   letter-spacing: 1.4px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+/* Mode Picker Modal (opens when clicking PLAY!) */
+.tft-mode-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 122;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tft-mode-modal.hidden {
+  display: none !important;
+}
+.tft-mode-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 7, 16, 0.65);
+  backdrop-filter: blur(4px);
+}
+.tft-mode-box {
+  position: relative;
+  z-index: 2;
+  width: min(500px, 92vw);
+  background: rgba(11, 15, 29, 0.96);
+  border: 2px solid #38bdf8;
+  border-radius: 18px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 36px rgba(56, 189, 248, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tft-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tft-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 12px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #162038, #0f172a);
+  border: 2px solid #475569;
+  color: #f8fafc;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+}
+.tft-mode-card .tmc-ico { font-size: 34px; }
+.tft-mode-card strong { font-size: 15px; font-weight: 900; letter-spacing: 0.5px; }
+.tft-mode-card small { font-size: 11px; color: #94a3b8; line-height: 1.35; }
+.tft-mode-card.ai:hover {
+  transform: translateY(-4px);
+  border-color: #38bdf8;
+  box-shadow: 0 10px 26px rgba(56, 189, 248, 0.35);
+}
+.tft-mode-card.friends:hover {
+  transform: translateY(-4px);
+  border-color: #fbbf24;
+  box-shadow: 0 10px 26px rgba(251, 191, 36, 0.35);
+}
+@media (max-width: 520px) {
+  .tft-mode-grid { grid-template-columns: 1fr; }
 }
 
 /* Profile Popover & Online Room Drawer */
