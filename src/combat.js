@@ -616,15 +616,15 @@ class CombatEngine {
     this.addFloat(ent.x, ent.y - 34, ent.def.skillName.toUpperCase() + '!', '#fde047');
 
     // Distinct pleasant SFX per skill type
-    if (type === 'laser_beam') AudioSFX.laser();
-    else if (type === 'poison_zone') AudioSFX.poison();
-    else if (type === 'heal_zone' || type === 'heal_ally' || type === 'love_meter') AudioSFX.healZone();
-    else if (type === 'mech_slam' || type === 'heartbreak_nova' || type === 'headbutt_stun' || type === 'gemini_nova') AudioSFX.slam();
-    else if (type === 'strike_buff' || type === 'nuke_single') AudioSFX.slash();
-    else if (type === 'iquefe_curve' || type === 'aoe_ball' || type === 'redbull_rush') AudioSFX.kick();
-    else if (type === 'fire_breath') AudioSFX.fire();
-    else if (type === 'rap_aoe') AudioSFX.rap();
-    else AudioSFX.skill();
+    if (type === 'laser_beam') { AudioSFX.laser(); if (window.triggerJuice) window.triggerJuice(ent.x, ent.y, '#38bdf8', 18, 5, true); }
+    else if (type === 'poison_zone') { AudioSFX.poison(); if (window.triggerJuice) window.triggerJuice(target.x, target.y, '#84cc16', 14, 0, true); }
+    else if (type === 'heal_zone' || type === 'heal_ally' || type === 'love_meter') { AudioSFX.healZone(); if (window.triggerJuice) window.triggerJuice(ent.x, ent.y, '#4ade80', 14, 0, true); }
+    else if (type === 'mech_slam' || type === 'heartbreak_nova' || type === 'headbutt_stun' || type === 'gemini_nova') { AudioSFX.slam(); if (window.triggerJuice) window.triggerJuice(ent.x, ent.y, ent.def.accent || '#fde047', 24, 7.5, true); }
+    else if (type === 'strike_buff' || type === 'nuke_single') { AudioSFX.slash(); if (window.triggerJuice) window.triggerJuice(target.x, target.y, '#f43f5e', 14, 3.5, true); }
+    else if (type === 'iquefe_curve' || type === 'aoe_ball' || type === 'redbull_rush') { AudioSFX.kick(); if (window.triggerJuice) window.triggerJuice(target.x, target.y, '#fbbf24', 15, 4, true); }
+    else if (type === 'fire_breath') { AudioSFX.fire(); if (window.triggerJuice) window.triggerJuice(target.x, target.y, '#f97316', 20, 5, true); }
+    else if (type === 'rap_aoe') { AudioSFX.rap(); if (window.triggerJuice) window.triggerJuice(ent.x, ent.y, '#e879f9', 18, 4.5, true); }
+    else { AudioSFX.skill(); if (window.triggerJuice) window.triggerJuice(ent.x, ent.y, ent.def.color || '#a78bfa', 10, 0, false); }
 
     // Ok Man passive: allies gain mana when teammates cast!
     for (const ally of this.entities) {
@@ -880,7 +880,8 @@ class CombatEngine {
 
     if (isCrit) {
       AudioSFX.crit();
-      this.addEffect('ring', target.x, target.y, 32, '#fbbf24', 0.25);
+      this.addEffect('ring', target.x, target.y, 38, '#fbbf24', 0.28);
+      if (window.triggerJuice) window.triggerJuice(target.x, target.y, '#fbbf24', 10, 4.5, true);
     }
 
     // Bramble Vest reflect damage!
@@ -913,6 +914,7 @@ class CombatEngine {
         target.hp = 1;
         target.invulnTimer = 1.5;
         this.addFloat(target.x, target.y - 32, '📸 TẠO DÁNG!', '#38bdf8');
+        if (window.triggerJuice) window.triggerJuice(target.x, target.y, '#38bdf8', 16, 4, true);
         return;
       }
 

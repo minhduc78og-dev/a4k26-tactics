@@ -3167,3 +3167,54 @@ body {
     min-width: 19px !important;
   }
 }
+
+/* =====================================================================
+   VISUAL LEAP: GACHA SHIMMERING 4G/5G CARDS + PRISMATIC TRAIT GLOW
+   ===================================================================== */
+@keyframes gachaShine {
+  0% { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+@keyframes prismBorder {
+  0% { border-color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.55); }
+  33% { border-color: #e879f9; box-shadow: 0 0 18px rgba(232, 121, 249, 0.65); }
+  66% { border-color: #fde047; box-shadow: 0 0 18px rgba(250, 204, 21, 0.65); }
+  100% { border-color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.55); }
+}
+
+.shop-card[data-cost="4"] {
+  border-color: #c084fc !important;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.45), inset 0 0 18px rgba(168, 85, 247, 0.2) !important;
+}
+.shop-card[data-cost="5"] {
+  border-color: #fde047 !important;
+  animation: prismBorder 2.6s linear infinite !important;
+}
+.shop-card[data-cost="4"]::after,
+.shop-card[data-cost="5"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: gachaShine 2.8s ease-in-out infinite;
+  border-radius: inherit;
+}
+.shop-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease !important;
+}
+.shop-card:hover:not(.bought) {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.trait-row.prismatic {
+  animation: prismBorder 2.2s linear infinite !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(232, 121, 249, 0.22), rgba(250, 204, 21, 0.22)) !important;
+}
+#game-canvas {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 28px rgba(139, 92, 246, 0.28) !important;
+  border-color: rgba(168, 85, 247, 0.55) !important;
+}

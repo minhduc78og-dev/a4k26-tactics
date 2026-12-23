@@ -1908,6 +1908,20 @@ function drawUnit(x, y, def, stars, team, hpPct, manaPct, shieldPct, scale = 1, 
   ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
   ctx.fill();
 
+  // Upgraded star aura halo (2★ shimmering silver, 3★ radiant gold!)
+  if (stars >= 2) {
+    const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.09;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, (R + 4) * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = stars === 3 ? 'rgba(253, 224, 71, 0.92)' : 'rgba(186, 230, 253, 0.72)';
+    ctx.lineWidth = stars === 3 ? 3.5 : 2;
+    ctx.shadowColor = stars === 3 ? '#facc15' : '#38bdf8';
+    ctx.shadowBlur = stars === 3 ? 16 : 9;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Selection ring
   if (isSelected) {
     ctx.beginPath();
@@ -2243,11 +2257,63 @@ function drawArenaHex(x, y, r, isPlayer, ts, row, col) {
   ctx.stroke();
 }
 
+// 2.5D Hand-Painted Fantasy Arena Background + VFX Juice Engine!
+const arenaBgImg = new Image();
+arenaBgImg.src = 'assets/arena_bg.jpg';
+const fxParticles = [];
+const fxShockwaves = [];
+let fxShake = 0;
+
+window.triggerJuice = function (x, y, color = '#fde047', count = 12, shake = 0, ring = true) {
+  if (shake > fxShake) fxShake = shake;
+  if (ring) {
+    fxShockwaves.push({ x, y, r: 8, maxR: 54 + count * 1.4, color, life: 0.42, maxLife: 0.42 });
+  }
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 70 + Math.random() * 190;
+    fxParticles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      size: 2 + Math.random() * 3.5,
+      color,
+      life: 0.35 + Math.random() * 0.35,
+      maxLife: 0.7
+    });
+  }
+};
+
 function drawSpaceArena(ts) {
   const W = canvas.width, H = canvas.height;
   const A = ARENA;
 
-  // Deep space
+  // Use gorgeous 2.5D hand-painted floating arena art when loaded!
+  if (arenaBgImg.complete && arenaBgImg.naturalWidth > 0) {
+    const scale = Math.max(W / arenaBgImg.naturalWidth, H / arenaBgImg.naturalHeight);
+    const dw = arenaBgImg.naturalWidth * scale;
+    const dh = arenaBgImg.naturalHeight * scale;
+    ctx.drawImage(arenaBgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    // Subtle dark vignette so hex tiles & champion portraits pop effortlessly
+    const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.22, W / 2, H / 2, W * 0.62);
+    vig.addColorStop(0, 'rgba(10, 12, 28, 0.12)');
+    vig.addColorStop(1, 'rgba(5, 6, 18, 0.58)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+    // Soft ambient drifting mana motes
+    for (let i = 0; i < 24; i++) {
+      const mx = ((i * 197 + ts * 0.014 * (i % 2 === 0 ? 1 : -1)) % W + W) % W;
+      const my = ((i * 113 + Math.sin(ts * 0.001 + i) * 18) % H + H) % H;
+      const alpha = 0.25 + Math.abs(Math.sin(ts * 0.002 + i)) * 0.55;
+      ctx.fillStyle = i % 3 === 0 ? `rgba(253, 224, 71, ${alpha})` : `rgba(103, 232, 249, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.3 + (i % 3) * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
+  // Deep space fallback
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#0d0721');
   bg.addColorStop(0.55, '#1a0b3d');
@@ -2463,6 +2529,11 @@ function gameLoop(ts) {
   }
 
   ctx.save();
+  if (fxShake > 0.1) {
+    ctx.translate((Math.random() - 0.5) * fxShake * 2, (Math.random() - 0.5) * fxShake * 2);
+    fxShake *= Math.pow(0.05, dt);
+    if (fxShake < 0.15) fxShake = 0;
+  }
   if (state.combat && state.combat.shakeTime > 0) {
     const s = state.combat.shakeIntensity;
     ctx.translate((Math.random() - 0.5) * s * 2, (Math.random() - 0.5) * s * 2);
@@ -2787,6 +2858,40 @@ function gameLoop(ts) {
       requestAnimationFrame(gameLoop);
       return;
     }
+  }
+
+  // Draw shockwaves & explosive combat spark particles!
+  for (let i = fxShockwaves.length - 1; i >= 0; i--) {
+    const sw = fxShockwaves[i];
+    sw.life -= dt;
+    if (sw.life <= 0) { fxShockwaves.splice(i, 1); continue; }
+    const p = 1 - sw.life / sw.maxLife;
+    ctx.save();
+    ctx.globalAlpha = (1 - p) * 0.85;
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = 4 * (1 - p) + 1;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.r + (sw.maxR - sw.r) * p, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = fxParticles.length - 1; i >= 0; i--) {
+    const pt = fxParticles[i];
+    pt.life -= dt;
+    if (pt.life <= 0) { fxParticles.splice(i, 1); continue; }
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vx *= 0.94;
+    pt.vy *= 0.94;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.shadowColor = pt.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.size * (pt.life / pt.maxLife + 0.3), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   ctx.restore();
