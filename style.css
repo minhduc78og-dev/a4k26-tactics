@@ -1878,12 +1878,67 @@ body.is-mobile-land .aug-peek-btn { padding: 5px 14px; font-size: 11px; }
 }
 
 #bottom-hud.shop-closed #shop-cards,
-#bottom-hud.shop-closed #shop-reroll-lock {
+#bottom-hud.shop-closed #shop-reroll-lock,
+#bottom-hud.shop-closed #odds-display {
   display: none;
 }
 
-#bottom-hud.shop-closed {
-  grid-template-columns: 205px 1fr 145px;
+/* On PC: collapse bottom bar cleanly when shop is hidden -> full unobstructed bench + compact XP strip! */
+body:not(.is-mobile-land) #bottom-hud.shop-closed {
+  height: 54px;
+  background: transparent;
+  border-top-color: transparent;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 16px;
+  pointer-events: none;
+}
+body:not(.is-mobile-land) #bottom-hud.shop-closed .level-controls {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  background: rgba(11, 15, 25, 0.92);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 6px 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+body:not(.is-mobile-land) #bottom-hud.shop-closed .level-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+body:not(.is-mobile-land) #bottom-hud.shop-closed .xp-bar-bg {
+  width: 96px;
+  height: 7px;
+  margin: 0;
+  flex-shrink: 0;
+}
+body:not(.is-mobile-land) #bottom-hud.shop-closed #btn-xp {
+  width: auto !important;
+  padding: 6px 12px !important;
+  white-space: nowrap;
+}
+body:not(.is-mobile-land) #bottom-hud.shop-closed .shop-actions-col {
+  pointer-events: auto;
+  height: auto;
+}
+body:not(.is-mobile-land) #bottom-hud.shop-closed #btn-toggle-shop {
+  padding: 8px 16px;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+body:not(.is-mobile-land) #bench-section {
+  position: relative;
+  z-index: 6;
+}
+body:not(.is-mobile-land) #main-area {
+  padding-bottom: 4px;
 }
 
 .shop-actions-col {
