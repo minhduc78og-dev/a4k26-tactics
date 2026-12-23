@@ -3451,6 +3451,68 @@ const LOADING_TIPS = [
   '💡 Mẹo: Lên cấp 10 để roll tướng 5 vàng 3★ siêu mãn nhãn!'
 ];
 
+// === REAL GAME-ENGINE BOOT PRELOADER ===
+function runBootPreloader() {
+  const splash = document.getElementById('boot-splash');
+  const fill = document.getElementById('boot-bar-fill');
+  const status = document.getElementById('boot-status');
+  const title = document.getElementById('boot-title');
+  if (!splash) return;
+
+  const urls = new Set([
+    'assets/chibi_game_avatar.jpg',
+    'assets/chibi_game_banner.jpg',
+    'assets/arena_bg.jpg'
+  ]);
+  CHAMPIONS.forEach(c => { if (c.sprite) urls.add(c.sprite); });
+  Object.values(ITEMS).forEach(it => { if (it.img) urls.add(it.img); });
+
+  const list = Array.from(urls);
+  let loaded = 0;
+  let finished = false;
+  const total = list.length;
+
+  function updateUI() {
+    const pct = total > 0 ? Math.round((loaded / total) * 100) : 100;
+    if (fill) fill.style.width = pct + '%';
+    if (status) status.textContent = `${pct}% (${loaded} / ${total})`;
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    if (fill) fill.style.width = '100%';
+    if (status) status.textContent = `100% (${total} / ${total})`;
+    if (title) title.textContent = '✨ SẴN SÀNG!';
+    setTimeout(() => {
+      splash.classList.add('fade-out');
+      setTimeout(() => splash.classList.add('hidden'), 380);
+    }, 220);
+  }
+
+  updateUI();
+  // Safety cap: never trap player forever on flaky mobile network
+  const maxWait = setTimeout(finish, 6000);
+
+  list.forEach(url => {
+    const img = new Image();
+    const doneOne = () => {
+      loaded++;
+      updateUI();
+      if (loaded >= total) {
+        clearTimeout(maxWait);
+        finish();
+      }
+    };
+    img.onload = () => {
+      if (img.decode) img.decode().catch(() => {}).finally(doneOne);
+      else doneOne();
+    };
+    img.onerror = doneOne;
+    img.src = url;
+  });
+}
+
 function playMatchTransition(onDone) {
   const ov = document.getElementById('match-loading-overlay');
   if (!ov) { onDone(); return; }
@@ -3459,28 +3521,44 @@ function playMatchTransition(onDone) {
   const tipEl = document.getElementById('ml-tip');
   const titleEl = document.getElementById('ml-title');
   if (tipEl) tipEl.textContent = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
-  if (titleEl) titleEl.textContent = 'ĐANG VÀO ĐẤU TRƯỜNG...';
+  if (titleEl) titleEl.textContent = 'ĐANG NẠP ĐẤU TRƯỜNG 2.5D...';
   if (fill) fill.style.width = '0%';
   if (pctEl) pctEl.textContent = '0%';
   ov.classList.remove('hidden', 'fade-out');
   AudioSFX.cutscene?.();
 
+  // Warm up audio & arena background decode during smooth 1.65s cinematic load!
+  const startMs = performance.now();
+  const minDurMs = 1650;
   let pct = 0;
   const iv = setInterval(() => {
-    pct = Math.min(100, pct + 14 + Math.random() * 14);
+    const elapsed = performance.now() - startMs;
+    const targetPct = Math.min(100, (elapsed / minDurMs) * 100);
+    pct = Math.max(pct, targetPct);
     const rounded = Math.round(pct);
     if (fill) fill.style.width = rounded + '%';
     if (pctEl) pctEl.textContent = rounded + '%';
-    if (pct >= 100) {
+    if (titleEl) {
+      if (rounded < 40) titleEl.textContent = 'ĐANG NẠP ĐẤU TRƯỜNG 2.5D...';
+      else if (rounded < 80) titleEl.textContent = 'ĐANG NẠP TƯỚNG, ĐỒ & ÂM THANH...';
+      else titleEl.textContent = '⚔️ SẴN SÀNG CHIẾN!';
+    }
+    if (elapsed >= minDurMs && arenaBgImg.complete) {
       clearInterval(iv);
-      if (titleEl) titleEl.textContent = '⚔️ SẴN SÀNG CHIẾN!';
+      if (fill) fill.style.width = '100%';
+      if (pctEl) pctEl.textContent = '100%';
       onDone();
       setTimeout(() => {
         ov.classList.add('fade-out');
-        setTimeout(() => ov.classList.add('hidden'), 360);
-      }, 180);
+        setTimeout(() => ov.classList.add('hidden'), 380);
+      }, 220);
+    } else if (elapsed >= 3200) {
+      clearInterval(iv);
+      onDone();
+      ov.classList.add('fade-out');
+      setTimeout(() => ov.classList.add('hidden'), 380);
     }
-  }, 110);
+  }, 60);
 }
 
 function enterGameFromMenu(membersOverride = null) {
@@ -3759,6 +3837,7 @@ function openWikiModal(tab = 'champs') {
 }
 
 populateFloatingMenuArt();
+runBootPreloader();
 document.getElementById('btn-wiki').onclick = () => openWikiModal(activeWikiTab);
 document.getElementById('btn-menu-wiki').onclick = () => openWikiModal('champs');
 document.getElementById('btn-close-wiki').onclick = () => document.getElementById('wiki-modal').classList.add('hidden');
