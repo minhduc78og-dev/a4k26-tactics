@@ -1242,7 +1242,7 @@ function updateAugTimerUI() {
   const timerEl = document.getElementById('aug-timer');
   const barEl = document.getElementById('aug-timer-bar-fill');
   const clamped = Math.max(0, augTimer);
-  if (timerEl) timerEl.textContent = `⏱️ ${Math.ceil(clamped)}s`;
+  if (timerEl) timerEl.textContent = `${Math.ceil(clamped)}s`;
   if (barEl) {
     const pct = Math.max(0, Math.min(100, (clamped / 20) * 100));
     barEl.style.width = `${pct.toFixed(1)}%`;
@@ -1253,34 +1253,63 @@ function updateAugTimerUI() {
 
 function renderAugmentModal() {
   const modal = document.getElementById('augment-modal');
-  const titleMap = { silver: '🥈 LÕI BẠC', gold: '🥇 LÕI VÀNG', prismatic: '💎 LÕI KIM CƯƠNG' };
+  const pill = document.getElementById('aug-tier-pill');
+  const titleEl = document.getElementById('aug-title');
+  const peekBtn = document.getElementById('btn-aug-peek');
+  const titleMap = { silver: 'LÕI BẠC', gold: 'LÕI VÀNG', prismatic: 'LÕI KIM CƯƠNG' };
   const curTraits = computeTraits(state.board, true);
   const activeCount = Object.keys(TRAITS).reduce((n, tid) => n + ((curTraits[tid] || 0) >= TRAITS[tid].milestones[0] ? 1 : 0), 0);
-  document.getElementById('aug-title').textContent = `${titleMap[augCurrentTier]} • Đang kích ${activeCount} Hệ`;
+  if (pill) {
+    pill.className = `aug-tier-pill ${augCurrentTier}`;
+    pill.textContent = `${titleMap[augCurrentTier]} • ĐANG KÍCH ${activeCount} HỆ`;
+  }
+  if (titleEl) titleEl.textContent = 'Chọn một Nâng cấp';
+  if (peekBtn && !peekBtn.dataset.bound) {
+    peekBtn.dataset.bound = '1';
+    peekBtn.onclick = (e) => {
+      e.stopPropagation();
+      const peeking = modal.classList.toggle('peeking');
+      peekBtn.textContent = peeking ? '✨ Hiện lại Lõi' : '👁️ Xem sân';
+    };
+  }
   updateAugTimerUI();
 
   const box = document.getElementById('aug-choices');
   box.innerHTML = '';
   augChoicesState.forEach((aug, idx) => {
+    const col = document.createElement('div');
+    col.className = 'aug-col';
+
     const card = document.createElement('div');
-    card.className = `aug-card ${augCurrentTier}`;
+    card.className = `aug-card-tft ${augCurrentTier}`;
     card.innerHTML = `
+      <div class="aug-crest ${augCurrentTier}">
+        <div class="aug-crest-wing left"></div>
+        <div class="aug-crest-wing right"></div>
+        <div class="aug-crest-ring">
+          <div class="aug-crest-core">${aug.icon}</div>
+        </div>
+      </div>
+      <div class="aug-body-tft">
+        <div class="aug-cat-tag ${augCurrentTier}">${aug.tag || 'NÂNG CẤP'}</div>
+        <div class="aug-card-name">${aug.name}</div>
+        <div class="aug-card-desc">${aug.desc}</div>
+      </div>
       <div class="aug-shimmer"></div>
-      <div class="aug-cat-pill ${augCurrentTier}">${aug.tag || 'NÂNG CẤP'}</div>
-      <div class="aug-icon-orb ${augCurrentTier}">${aug.icon}</div>
-      <div class="aug-card-name">${aug.name}</div>
-      <div class="aug-card-desc">${aug.desc}</div>
-      <button class="aug-reroll-btn" ${augRerollUsed[idx] ? 'disabled' : ''}>
-        ${augRerollUsed[idx] ? 'Đã đổi' : '🔄 Đổi lõi'}
-      </button>
     `;
-    card.onclick = (e) => {
-      if (e.target.classList.contains('aug-reroll-btn')) return;
+    card.onclick = () => {
+      modal.classList.remove('peeking');
+      if (peekBtn) peekBtn.textContent = '👁️ Xem sân';
       applyAugment(aug);
       modal.classList.add('hidden');
       renderAll();
     };
-    const rerollBtn = card.querySelector('.aug-reroll-btn');
+
+    const rerollBtn = document.createElement('button');
+    rerollBtn.className = `aug-reroll-float ${augCurrentTier}`;
+    rerollBtn.disabled = !!augRerollUsed[idx];
+    rerollBtn.title = augRerollUsed[idx] ? 'Đã dùng lượt đổi' : 'Đổi lõi này (1 lần)';
+    rerollBtn.innerHTML = augRerollUsed[idx] ? '✕' : '↻';
     rerollBtn.onclick = (e) => {
       e.stopPropagation();
       if (augRerollUsed[idx]) return;
@@ -1293,7 +1322,10 @@ function renderAugmentModal() {
       AudioSFX.roll();
       renderAugmentModal();
     };
-    box.appendChild(card);
+
+    col.appendChild(card);
+    col.appendChild(rerollBtn);
+    box.appendChild(col);
   });
 }
 
