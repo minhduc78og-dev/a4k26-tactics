@@ -1129,6 +1129,7 @@ function finishCombat(winner) {
     ? state.lobby.filter(p => !p.isBot && p.hp > 0).length
     : 1;
   if (aliveHumans > 1 && typeof NetSync !== 'undefined') {
+    if (NetSync.pushLiveFrame) NetSync.pushLiveFrame(serializeLiveFrame('waiting_round', state.postCombatEntities, true), true);
     state.phase = 'waiting_round';
     // Cover full 60s max combat duration + margin so faster finishers NEVER force slower fighters to skip combat!
     state.waitRoundTimer = 65;
@@ -1191,9 +1192,14 @@ function advanceToNextRound() {
   state.prepTimer = 30;
   state.combat = null;
   state.postCombatEntities = null;
-  if (typeof NetSync !== 'undefined' && NetSync.clearRoundReadyListener) {
-    NetSync.clearRoundReadyListener();
+  if (typeof NetSync !== 'undefined') {
+    if (NetSync.clearRoundReadyListener) NetSync.clearRoundReadyListener();
+    if (NetSync.clearMyLiveFrame) NetSync.clearMyLiveFrame();
+    if (NetSync.clearLiveFrameListener) NetSync.clearLiveFrameListener();
   }
+  scoutLiveFrame = null;
+  scoutLiveSmooth = {};
+  state.scoutCombat = null;
   if (typeof AudioSFX !== 'undefined' && AudioSFX.stopCombatSfx) AudioSFX.stopCombatSfx();
   state.lobby.forEach(p => { p.matchStatus = null; });
   refreshAllBotBoards();
@@ -2351,6 +2357,105 @@ function renderShop() {
   });
 }
 
+// === LIVE REAL-TIME COMBAT SPECTATING (FIREBASE STREAM + 60 FPS LERP) ===
+let scoutLiveFrame = null;
+let scoutLiveSmooth = {}; // keyed by uid -> { x, y, hp, mp, sh, def, stars, team, items, stunned, silenced }
+
+function serializeLiveFrame(phase, entities, isPost = false) {
+  const list = [];
+  (entities || []).forEach(e => {
+    if (!e) return;
+    if (!isPost && !e.alive) return;
+    const defId = e.def ? e.def.id : (e.defId || '');
+    if (!defId) return;
+    list.push({
+      u: e.uid || (defId + '_' + Math.round(e.x)),
+      id: defId,
+      s: e.stars || 1,
+      t: e.team || 'player',
+      x: Math.round(e.x || 480),
+      y: Math.round(e.y || 260),
+      hp: isPost ? +(e.hpPct ?? 1).toFixed(2) : +Math.max(0, e.hp / (e.maxHp || 1)).toFixed(2),
+      mp: isPost ? +(e.manaPct ?? 0).toFixed(2) : +Math.max(0, e.mana / (e.def?.maxMana || 1)).toFixed(2),
+      sh: isPost ? +(e.shieldPct ?? 0).toFixed(2) : +Math.max(0, e.shield / (e.maxHp || 1)).toFixed(2),
+      st: e.stunTimer > 0 ? 1 : 0,
+      si: e.silenceTimer > 0 ? 1 : 0,
+      it: Array.isArray(e.items) ? e.items : []
+    });
+  });
+  return { phase, round: state.round, ts: Date.now(), e: list };
+}
+
+function drawScoutLiveEntities(dt, labelPrefix) {
+  const scouted = state.lobby[state.scoutingIdx];
+  if (!scouted) return;
+  const isOnlineHuman = !scouted.isBot && typeof NetSync !== 'undefined' && NetSync.isConnected();
+
+  if (isOnlineHuman) {
+    if (scoutLiveFrame && scoutLiveFrame.round === state.round && Array.isArray(scoutLiveFrame.e)) {
+      const seen = new Set();
+      const k = Math.min(1, dt * 10);
+      for (const raw of scoutLiveFrame.e) {
+        const def = CHAMPIONS.find(c => c.id === raw.id) || MONSTERS.find(m => m.id === raw.id);
+        if (!def) continue;
+        seen.add(raw.u);
+        if (!scoutLiveSmooth[raw.u]) {
+          scoutLiveSmooth[raw.u] = { x: raw.x, y: raw.y, hp: raw.hp, mp: raw.mp, sh: raw.sh, def, stars: raw.s, team: raw.t, items: raw.it || [], st: !!raw.st, si: !!raw.si };
+        } else {
+          const cur = scoutLiveSmooth[raw.u];
+          cur.x += (raw.x - cur.x) * k;
+          cur.y += (raw.y - cur.y) * k;
+          cur.hp += (raw.hp - cur.hp) * k;
+          cur.mp += (raw.mp - cur.mp) * k;
+          cur.sh += (raw.sh - cur.sh) * k;
+          cur.st = !!raw.st;
+          cur.si = !!raw.si;
+          cur.items = raw.it || [];
+          cur.stars = raw.s;
+        }
+        const cur = scoutLiveSmooth[raw.u];
+        drawUnit(cur.x, cur.y, cur.def, cur.stars, cur.team, cur.hp, cur.mp, cur.sh, 1, cur.st, cur.si, 0, false, cur.items);
+      }
+      // Remove units that died in the live stream immediately!
+      Object.keys(scoutLiveSmooth).forEach(uid => { if (!seen.has(uid)) delete scoutLiveSmooth[uid]; });
+      const liveTag = scoutLiveFrame.phase === 'combat' ? '🔴 TRỰC TIẾP' : '⏳ ĐANG CHỜ';
+      ctx.fillStyle = scoutLiveFrame.phase === 'combat' ? 'rgba(248, 113, 113, 0.96)' : 'rgba(250, 204, 21, 0.95)';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${liveTag} • ${labelPrefix}: ${scouted.name.toUpperCase()} (Bấm #1 Bạn để về)`, 480, 38);
+      return;
+    }
+    // Fallback while first live packet arrives (<200ms)
+    if (scouted.board && scouted.board.length) {
+      for (const u of scouted.board) {
+        const def = CHAMPIONS.find(c => c.id === u.defId);
+        if (!def) continue;
+        const { x, y } = hexToPixel(u.row, u.col);
+        drawUnit(x, y, def, u.stars, 'enemy', 1, def.startMana / def.maxMana, 0, 1, false, false, 0, false, u.items || []);
+      }
+    }
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.95)';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`📡 Đang đồng bộ trực tiếp: ${scouted.name.toUpperCase()}...`, 480, 38);
+    return;
+  }
+
+  // Bot fallback (resting board during waiting/post_combat)
+  if (scouted.board && scouted.board.length) {
+    for (const u of scouted.board) {
+      const def = CHAMPIONS.find(c => c.id === u.defId);
+      if (!def) continue;
+      const { x, y } = hexToPixel(u.row, u.col);
+      drawUnit(x, y, def, u.stars, 'enemy', 1, def.startMana / def.maxMana, 0, 1, false, false, 0, false, u.items || []);
+    }
+  }
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.95)';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`👁️ ${labelPrefix}: ${scouted.name.toUpperCase()} (Bấm #1 Bạn để về)`, 480, 38);
+}
+
 function renderLobby() {
   const container = document.getElementById('lobby-list');
   container.innerHTML = '';
@@ -2396,10 +2501,21 @@ function renderLobby() {
     `;
     row.onclick = () => {
       state.scoutingIdx = p.isMe ? null : p.idx;
-      if (state.phase === 'combat' && state.scoutingIdx !== null) {
-        buildScoutCombat(state.scoutingIdx);
-      } else {
-        state.scoutCombat = null;
+      scoutLiveFrame = null;
+      scoutLiveSmooth = {};
+      state.scoutCombat = null;
+      if (typeof NetSync !== 'undefined' && NetSync.clearLiveFrameListener) {
+        NetSync.clearLiveFrameListener();
+      }
+      if (state.scoutingIdx !== null) {
+        const targetP = state.lobby[state.scoutingIdx];
+        if (targetP && !targetP.isBot && typeof NetSync !== 'undefined' && NetSync.isConnected() && NetSync.subscribeLiveFrame) {
+          NetSync.subscribeLiveFrame(targetP.peerId, (frame) => {
+            scoutLiveFrame = frame;
+          });
+        } else if (state.phase === 'combat' && targetP && targetP.isBot) {
+          buildScoutCombat(state.scoutingIdx);
+        }
       }
       renderAll();
     };
@@ -3280,49 +3396,56 @@ function gameLoop(ts) {
     }
   } else if (state.phase === 'combat' && state.combat) {
     state.combat.update(dt);
+    if (typeof NetSync !== 'undefined' && NetSync.isConnected() && NetSync.pushLiveFrame) {
+      NetSync.pushLiveFrame(serializeLiveFrame('combat', state.combat.entities, false), false);
+    }
     updateClockUI();
     renderDamageMeter(state.combat.entities);
 
     if (state.scoutingIdx !== null) {
       const scouted = state.lobby[state.scoutingIdx];
-      if (!state.scoutCombat && scouted && scouted.board && scouted.board.length) {
-        buildScoutCombat(state.scoutingIdx);
+      if (scouted && !scouted.isBot && typeof NetSync !== 'undefined' && NetSync.isConnected()) {
+        drawScoutLiveEntities(dt, 'XEM TRẬN');
+      } else {
+        if (!state.scoutCombat && scouted && scouted.board && scouted.board.length) {
+          buildScoutCombat(state.scoutingIdx);
+        }
+        if (state.scoutCombat) {
+          state.scoutCombat.update(dt);
+          for (const z of (state.scoutCombat.zones || [])) {
+            const fade = Math.min(1, z.life / 0.8);
+            ctx.save();
+            ctx.globalAlpha = fade * 0.85;
+            ctx.fillStyle = z.kind === 'poison' ? 'rgba(132, 204, 22, 0.25)' : 'rgba(52, 211, 153, 0.22)';
+            ctx.beginPath(); ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          for (const ent of state.scoutCombat.entities) {
+            if (!ent.alive) continue;
+            drawUnit(ent.x, ent.y, ent.def, ent.stars, ent.team, ent.hp / ent.maxHp, ent.mana / ent.def.maxMana, ent.shield / ent.maxHp, 1, ent.stunTimer > 0, ent.silenceTimer > 0, 0, false, ent.items || []);
+          }
+          for (const pr of (state.scoutCombat.projectiles || [])) {
+            ctx.fillStyle = pr.color || '#fde047';
+            ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius || 5, 0, Math.PI * 2); ctx.fill();
+          }
+          for (const fl of (state.scoutCombat.floatingTexts || [])) {
+            ctx.fillStyle = fl.color || '#ffffff';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(fl.text, fl.x, fl.y);
+          }
+        } else if (scouted && scouted.board) {
+          for (const u of scouted.board) {
+            const def = CHAMPIONS.find(c => c.id === u.defId);
+            const { x, y } = hexToPixel(u.row, u.col);
+            drawUnit(x, y, def, u.stars, 'enemy', 1, def.startMana / def.maxMana, 0, 1, false, false, 0, false, u.items || []);
+          }
+        }
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.95)';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`👁️ ĐANG XEM TRẬN: ${scouted.name.toUpperCase()} (Bấm #1 Bạn để về trận)`, 480, 38);
       }
-      if (state.scoutCombat) {
-        state.scoutCombat.update(dt);
-        for (const z of (state.scoutCombat.zones || [])) {
-          const fade = Math.min(1, z.life / 0.8);
-          ctx.save();
-          ctx.globalAlpha = fade * 0.85;
-          ctx.fillStyle = z.kind === 'poison' ? 'rgba(132, 204, 22, 0.25)' : 'rgba(52, 211, 153, 0.22)';
-          ctx.beginPath(); ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        }
-        for (const ent of state.scoutCombat.entities) {
-          if (!ent.alive) continue;
-          drawUnit(ent.x, ent.y, ent.def, ent.stars, ent.team, ent.hp / ent.maxHp, ent.mana / ent.def.maxMana, ent.shield / ent.maxHp, 1, ent.stunTimer > 0, ent.silenceTimer > 0, ent.items || []);
-        }
-        for (const pr of (state.scoutCombat.projectiles || [])) {
-          ctx.fillStyle = pr.color || '#fde047';
-          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius || 5, 0, Math.PI * 2); ctx.fill();
-        }
-        for (const fl of (state.scoutCombat.floatingTexts || [])) {
-          ctx.fillStyle = fl.color || '#ffffff';
-          ctx.font = 'bold 12px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(fl.text, fl.x, fl.y);
-        }
-      } else if (scouted && scouted.board) {
-        for (const u of scouted.board) {
-          const def = CHAMPIONS.find(c => c.id === u.defId);
-          const { x, y } = hexToPixel(u.row, u.col);
-          drawUnit(x, y, def, u.stars, 'enemy', 1, def.startMana / def.maxMana, 0, 1, false, false);
-        }
-      }
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.95)';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`👁️ ĐANG XEM TRẬN: ${scouted.name.toUpperCase()} (Bấm #1 Bạn để về trận)`, 480, 38);
     } else {
       // Persistent AoE Zones (Poison cloud & Healing circle!)
       for (const z of (state.combat.zones || [])) {
@@ -3452,7 +3575,9 @@ function gameLoop(ts) {
   } else if (state.phase === 'waiting_round') {
     state.waitRoundTimer = (state.waitRoundTimer ?? 65) - dt;
     updateClockUI();
-    if (state.postCombatEntities && state.postCombatEntities.length > 0) {
+    if (state.scoutingIdx !== null) {
+      drawScoutLiveEntities(dt, 'SOI ĐỘI BẠN');
+    } else if (state.postCombatEntities && state.postCombatEntities.length > 0) {
       for (const e of state.postCombatEntities) {
         drawUnit(e.x, e.y, e.def, e.stars, e.team, e.hpPct, e.manaPct, e.shieldPct, 1, false, false, 0, false, e.items);
       }
@@ -3476,7 +3601,9 @@ function gameLoop(ts) {
   } else if (state.phase === 'post_combat') {
     state.postCombatTimer -= dt;
     updateClockUI();
-    if (state.postCombatEntities && state.postCombatEntities.length > 0) {
+    if (state.scoutingIdx !== null) {
+      drawScoutLiveEntities(dt, 'SOI ĐỘI BẠN');
+    } else if (state.postCombatEntities && state.postCombatEntities.length > 0) {
       for (const e of state.postCombatEntities) {
         drawUnit(e.x, e.y, e.def, e.stars, e.team, e.hpPct, e.manaPct, e.shieldPct, 1, false, false, 0, false, e.items);
       }

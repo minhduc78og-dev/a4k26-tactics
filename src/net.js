@@ -55,6 +55,7 @@ const NetSync = (() => {
         roomRef.child('phaseSync').off();
         roomRef.child('toasts').off();
         roomRef.child('roundReady').off();
+        roomRef.child('liveFrames').off();
       } catch (e) {}
       roomRef = null;
     }
@@ -286,6 +287,41 @@ const NetSync = (() => {
     }
   }
 
+  let activeLiveFrameRef = null;
+  let lastLivePushMs = 0;
+
+  function pushLiveFrame(frame, force = false) {
+    if (!connected || !roomRef || !frame) return;
+    const now = Date.now();
+    if (!force && now - lastLivePushMs < 190) return;
+    lastLivePushMs = now;
+    try {
+      const fRef = roomRef.child(`liveFrames/${myId}`);
+      fRef.set(frame).catch(() => {});
+    } catch (e) {}
+  }
+
+  function clearMyLiveFrame() {
+    if (!connected || !roomRef) return;
+    roomRef.child(`liveFrames/${myId}`).remove().catch(() => {});
+  }
+
+  function subscribeLiveFrame(peerId, cb) {
+    clearLiveFrameListener();
+    if (!connected || !roomRef || !peerId) return;
+    activeLiveFrameRef = roomRef.child(`liveFrames/${peerId}`);
+    activeLiveFrameRef.on('value', (snap) => {
+      if (cb) cb(snap.val() || null);
+    });
+  }
+
+  function clearLiveFrameListener() {
+    if (activeLiveFrameRef) {
+      try { activeLiveFrameRef.off(); } catch (e) {}
+      activeLiveFrameRef = null;
+    }
+  }
+
   function safeKey(name) {
     return (name || 'anon').toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 28) || 'player';
   }
@@ -332,6 +368,10 @@ const NetSync = (() => {
     broadcast,
     listenRoundReady,
     clearRoundReadyListener,
+    pushLiveFrame,
+    clearMyLiveFrame,
+    subscribeLiveFrame,
+    clearLiveFrameListener,
     recordGlobalResult,
     fetchGlobalLeaderboard,
     destroy: detachRoom,
