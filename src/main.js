@@ -85,6 +85,17 @@ Object.values(ITEMS).forEach(it => {
   }
 });
 
+// 5-Gold 3-Star Signature Cutscene Themes (ALL 7 Five-Cost Legends — Unique Mechanics!)
+const FIVE_STAR_THEMES = {
+  duoc_gemini:   { c1: 'rgba(16, 185, 129, 0.92)', accent: '#6ee7b7', title: 'HỐ ĐEN NGỌC BÍCH — SIÊU TÂN TINH!', sub: 'THẦN GEMINI • HÚT TOÀN SÀN + VÙNG HỒI MÁU (8500 ST CHUẨN)' },
+  dung_thang_lam:{ c1: 'rgba(217, 119, 6, 0.92)',  accent: '#fde047', title: 'HOÀNG ĐẾ BẤT TỬ — MƯA VÀNG!',       sub: 'THẮNG LẮM • ĐỘI BẤT TỬ 4s + MƯA THIÊN THẠCH (7500 ST)' },
+  anime_12:      { c1: 'rgba(190, 18, 60, 0.94)',  accent: '#fda4af', title: 'PHỤC MA NGỰ TRÙ TỬ!',                sub: 'QUỶ VƯƠNG SUKUNA • 16 NHÁT TRẢM KÍCH + HÀNH QUYẾT 65% HP' },
+  khac_3:        { c1: 'rgba(234, 88, 12, 0.94)',  accent: '#fef08a', title: 'THÁI DƯƠNG ĐẠI BỘC PHÁT!',           sub: 'CHÚA TỂ KHẠC ĐỜM • TIA MẶT TRỜI + 3 BIỂN LỬA (8000 ST)' },
+  unlock_wibu:   { c1: 'rgba(219, 39, 119, 0.94)', accent: '#f9a8d4', title: 'SÂN KHẤU ISEKAI — WAIFU RAIN!',     sub: 'THẦN TƯỢNG ISEKAI • MÊ HOẶC 3s + BUFF ĐỘI +50% TĐ (8500 ST)' },
+  ky_de_vuong:   { c1: 'rgba(153, 27, 27, 0.94)',  accent: '#fde047', title: 'VẠN TƯỢNG TRẤN ÁP — HOÀNG KIM!',    sub: 'TỨ HOÀNG KỶ YẾU • HẤT TUNG CẢ BÀN + PHÁ KHIÊN (8800 ST)' },
+  cyber_duc:     { c1: 'rgba(14, 165, 233, 0.94)', accent: '#c084fc', title: 'LƯỚI THÁNH GIÁ — ZERO DAY!',        sub: 'CROSS-BLADE ĐỨC • LASER CHỮ THẬP + CÂM LẶNG 3s (9200 ST)' }
+};
+
 // 5-Gold 3-Star Cutscene player
 window.playCutscene = (def) => {
   const ov = document.getElementById('cutscene-overlay');
@@ -92,13 +103,27 @@ window.playCutscene = (def) => {
   const title = document.getElementById('cutscene-title');
   const sub = document.getElementById('cutscene-sub');
   if (!ov || !def) return;
+  const theme = FIVE_STAR_THEMES[def.id] || {
+    c1: 'rgba(168, 85, 247, 0.92)',
+    accent: '#fde047',
+    title: (def.skillName || def.name).toUpperCase() + '!',
+    sub: `${def.name.toUpperCase()} • 5 VÀNG 3 SAO TỐI THƯỢNG`
+  };
+  ov.style.setProperty('--cut-color', theme.c1);
+  ov.style.setProperty('--cut-accent', theme.accent);
   AudioSFX.cutscene();
   if (img) img.src = def.sprite || '';
-  if (title) title.textContent = (def.skillName || def.name).toUpperCase() + '!';
-  if (sub) sub.textContent = `${def.name.toUpperCase()} • 5 VÀNG 3 SAO TỐI THƯỢNG`;
-  ov.classList.remove('hidden');
+  if (title) title.textContent = theme.title;
+  if (sub) sub.textContent = theme.sub;
+  // Restart CSS animation cleanly if triggered again
+  ov.classList.remove('hidden', 'playing');
+  void ov.offsetWidth;
+  ov.classList.add('playing');
   clearTimeout(window._cutsceneTid);
-  window._cutsceneTid = setTimeout(() => ov.classList.add('hidden'), 1950);
+  window._cutsceneTid = setTimeout(() => {
+    ov.classList.add('hidden');
+    ov.classList.remove('playing');
+  }, 2250);
 };
 
 // Active Roblox-style chat bubbles on board: { uid, text, life }
@@ -661,40 +686,162 @@ function generatePveMonsters() {
   return list;
 }
 
+const BOT_COMP_ARCHETYPES = ['wibu', 'cyberpunk', 'ky_yeu', 'phun_lua', 'gangster', 'doanh_nhan', 'cau_thu', 'ho_phap'];
+
+function findFreeBotHex(board, isTank) {
+  const used = new Set(board.map(u => `${u.row},${u.col}`));
+  const rows = isTank ? [3, 2, 1, 0] : [0, 1, 2, 3];
+  for (const r of rows) {
+    const cols = [0, 1, 2, 3, 4, 5, 6].filter(c => !used.has(`${r},${c}`));
+    if (cols.length > 0) {
+      return { row: r, col: cols[Math.floor(Math.random() * cols.length)] };
+    }
+  }
+  return { row: 0, col: 0 };
+}
+
+function pickSmartBotChamp(board, compTrait, maxCost) {
+  const existingIds = new Set(board.map(u => u.defId));
+  const pool = CHAMPIONS.filter(c => c.cost <= maxCost && !c.unlockable && !existingIds.has(c.id));
+  if (pool.length === 0) {
+    const fallback = CHAMPIONS.filter(c => c.cost <= maxCost && !c.unlockable);
+    return fallback[Math.floor(Math.random() * fallback.length)] || CHAMPIONS[0];
+  }
+  // 1st priority: matches bot's signature comp trait!
+  const onComp = pool.filter(c => c.traits.includes(compTrait));
+  if (onComp.length > 0 && Math.random() < 0.78) {
+    // Prefer higher cost units as rounds progress
+    onComp.sort((a, b) => b.cost - a.cost);
+    const slice = onComp.slice(0, Math.min(3, onComp.length));
+    return slice[Math.floor(Math.random() * slice.length)];
+  }
+  // 2nd priority: shares any trait with current board for real synergies!
+  const boardTraits = new Set();
+  board.forEach(u => {
+    const d = CHAMPIONS.find(c => c.id === u.defId);
+    if (d) d.traits.forEach(t => boardTraits.add(t));
+  });
+  const synergy = pool.filter(c => c.traits.some(t => boardTraits.has(t)));
+  if (synergy.length > 0 && Math.random() < 0.7) {
+    return synergy[Math.floor(Math.random() * synergy.length)];
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 function refreshAllBotBoards() {
-  const itemKeys = Object.keys(ITEMS).filter(k => !ITEMS[k].isRemover);
+  const itemKeys = Object.keys(ITEMS).filter(k => !ITEMS[k].isRemover && !ITEMS[k].isComponent);
   state.lobby.forEach((p, idx) => {
-    if (p.isBot && p.hp > 0) {
-      const targetLv = state.round === 1 ? 2 : Math.min(10, Math.max(3, Math.floor(state.round / 3) + 3));
-      if (targetLv > (p.level || 2)) {
-        p.level = targetLv;
-        if (state.round > 1) pushToast(`⬆️ ${p.name} đã lên Cấp ${p.level}!`, 'level');
+    if (!p.isBot || p.hp <= 0) return;
+
+    // Assign a persistent comp archetype once so each bot builds a real, consistent team!
+    if (!p.compTrait) {
+      p.compTrait = BOT_COMP_ARCHETYPES[idx % BOT_COMP_ARCHETYPES.length];
+    }
+    if (!Array.isArray(p.board)) p.board = [];
+
+    // Fair level progression matching human players (Lv.2 on 1.1, Lv.3 on 1.2+)
+    const targetLv = state.round === 1 ? 2 : state.round === 2 ? 3 : Math.min(10, Math.max(3, Math.floor(state.round / 3.4) + 3));
+    if (targetLv > (p.level || 2)) {
+      p.level = targetLv;
+      if (state.round > 2) pushToast(`⬆️ ${p.name} đã lên Cấp ${p.level}!`, 'level');
+    }
+
+    // Bots pick Augments on the same rounds as players
+    if (state.round === 4 && p.augments.length === 0) {
+      const s = AUGMENTS.silver[Math.floor(Math.random() * AUGMENTS.silver.length)];
+      p.augments.push(s.id);
+    }
+    if (state.round === 13 && p.augments.length <= 1) {
+      const g = AUGMENTS.gold[Math.floor(Math.random() * AUGMENTS.gold.length)];
+      p.augments.push(g.id);
+    }
+    if (state.round === 19 && p.augments.length <= 2) {
+      const pr = AUGMENTS.prismatic[Math.floor(Math.random() * AUGMENTS.prismatic.length)];
+      p.augments.push(pr.id);
+    }
+
+    const maxCost = state.round <= 3 ? 1 : state.round <= 6 ? 2 : state.round <= 11 ? 3 : state.round <= 17 ? 4 : 5;
+    // Target board size follows level cleanly (1 unit on 1.1 -> grows with level!)
+    const desiredUnits = state.round === 1 ? 1 : Math.min(p.level || 2, Math.max(2, p.level - (state.round <= 3 ? 1 : 0)));
+
+    // 1. PERSISTENTLY add new units ONLY for open slots — NEVER wipe existing board!
+    while (p.board.length < desiredUnits) {
+      const pick = pickSmartBotChamp(p.board, p.compTrait, maxCost);
+      const pos = findFreeBotHex(p.board, pick.range === 1);
+      p.board.push({
+        uid: `e_${idx}_${uidCounter++}`,
+        defId: pick.id,
+        stars: 1,
+        row: pos.row,
+        col: pos.col,
+        items: []
+      });
+    }
+
+    // 2. Smart late-game pivot: ONLY swap 1★ un-itemized off-comp fodder for a higher-cost carry!
+    if (state.round >= 9 && p.board.length >= desiredUnits && Math.random() < 0.22) {
+      const weakIdx = p.board.findIndex(u => {
+        const d = CHAMPIONS.find(c => c.id === u.defId);
+        return u.stars === 1 && (!u.items || u.items.length === 0) && d && d.cost <= 2 && !d.traits.includes(p.compTrait);
+      });
+      if (weakIdx !== -1) {
+        const old = p.board[weakIdx];
+        const up = pickSmartBotChamp(p.board, p.compTrait, maxCost);
+        const upDef = CHAMPIONS.find(c => c.id === old.defId);
+        if (up && upDef && up.cost > upDef.cost) {
+          p.board[weakIdx] = {
+            uid: `e_${idx}_${uidCounter++}`,
+            defId: up.id,
+            stars: 1,
+            row: old.row,
+            col: old.col,
+            items: []
+          };
+        }
       }
-      // Bots also pick Augments at rounds 4, 13, 19
-      if (state.round === 4 && p.augments.length === 0) {
-        const s = AUGMENTS.silver[Math.floor(Math.random() * AUGMENTS.silver.length)];
-        p.augments.push(s.id);
-      }
-      if (state.round === 13 && p.augments.length <= 1) {
-        const g = AUGMENTS.gold[Math.floor(Math.random() * AUGMENTS.gold.length)];
-        p.augments.push(g.id);
-      }
-      if (state.round === 19 && p.augments.length <= 2) {
-        const pr = AUGMENTS.prismatic[Math.floor(Math.random() * AUGMENTS.prismatic.length)];
-        p.augments.push(pr.id);
-      }
-      p.board = generateEnemySquad(idx);
-      const starred = p.board.find(u => u.stars >= 2);
-      if (starred && state.round >= 6 && Math.random() < 0.25) {
-        const sDef = CHAMPIONS.find(c => c.id === starred.defId);
-        if (sDef) pushToast(`⭐ ${p.name} lên ${sDef.short} ${'★'.repeat(starred.stars)}!`, 'star');
-      }
-      // Fair bot items matching PvE progression
-      const numItems = state.round <= 3 ? 0 : state.round <= 10 ? 1 : state.round <= 17 ? 2 : 3;
-      for (let k = 0; k < Math.min(numItems, p.board.length); k++) {
-        const it = itemKeys[(idx + k + state.round) % itemKeys.length];
-        p.board[k].items = [it];
-      }
+    }
+
+    // 3. Natural persistent star upgrades (NEVER downgrade or delete a 2★/3★ champion!)
+    if (state.round >= 4) {
+      p.board.forEach(u => {
+        const def = CHAMPIONS.find(c => c.id === u.defId);
+        if (!def) return;
+        const r = Math.random();
+        if (u.stars === 1) {
+          const ch2 = def.cost <= 2 ? 0.20 : def.cost === 3 ? 0.14 : def.cost === 4 ? 0.10 : 0.06;
+          if (r < ch2) {
+            u.stars = 2;
+            if (state.round >= 5) pushToast(`⭐ ${p.name} lên ${def.short} ★★!`, 'star');
+          }
+        } else if (u.stars === 2 && state.round >= 13) {
+          const ch3 = def.cost <= 2 ? 0.08 : def.cost === 3 ? 0.055 : def.cost === 4 ? 0.025 : 0.008;
+          if (r < ch3) {
+            u.stars = 3;
+            pushToast(`🌟 ${p.name} lên ${def.short} ★★★!`, 'star');
+          }
+        }
+      });
+    }
+
+    // 4. Persistent fair itemization matching PvE stages (never strips existing items!)
+    const targetItemsTotal = state.round <= 3 ? 0 : Math.min(9, Math.floor((state.round - 2) / 2.6));
+    let curItemsTotal = p.board.reduce((s, u) => s + (u.items ? u.items.length : 0), 0);
+    while (curItemsTotal < targetItemsTotal && p.board.length > 0) {
+      // Equip strongest carry (highest cost/stars) with < 3 items
+      const candidates = p.board.filter(u => (u.items ? u.items.length : 0) < 3)
+        .sort((a, b) => {
+          const da = CHAMPIONS.find(c => c.id === a.defId);
+          const db = CHAMPIONS.find(c => c.id === b.defId);
+          return ((db?.cost || 1) * b.stars) - ((da?.cost || 1) * a.stars);
+        });
+      if (candidates.length === 0) break;
+      const carry = candidates[0];
+      carry.items = carry.items || [];
+      const carryDef = CHAMPIONS.find(c => c.id === carry.defId);
+      const bestList = carryDef ? getBestItems(carryDef).filter(id => ITEMS[id] && !ITEMS[id].isComponent) : itemKeys;
+      const pickItem = bestList[carry.items.length % bestList.length] || itemKeys[Math.floor(Math.random() * itemKeys.length)];
+      carry.items.push(pickItem);
+      curItemsTotal++;
     }
   });
 }
@@ -787,6 +934,13 @@ function startCombat() {
   renderAll();
 }
 
+// Weighted component drop: slightly lower Spatula (xeng) chance (~8%) vs normal components (~18.4% each)!
+function rollComponentKey() {
+  if (Math.random() < 0.08) return 'xeng';
+  const normal = COMPONENT_KEYS.filter(k => k !== 'xeng');
+  return normal[Math.floor(Math.random() * normal.length)];
+}
+
 function finishCombat(winner) {
   const isPve = isPveRound(state.round);
   const opp = state.lobby[state.currentTargetIdx];
@@ -800,14 +954,14 @@ function finishCombat(winner) {
       const sub = ((state.round - 1) % 7) + 1;
       if (state.round <= 3) {
         // Stage 1 (1.1–1.3): 2 small components each round!
-        const c1 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
-        const c2 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
+        const c1 = rollComponentKey();
+        const c2 = rollComponentKey();
         state.itemBag.push(c1, c2);
         pushToast(`🎁 Rớt 2 mảnh: ${ITEMS[c1].name} & ${ITEMS[c2].name}`, 'star');
       } else if (sub === 5) {
         // Late wave 1 (X.5): 2 components + bonus gold
-        const c1 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
-        const c2 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
+        const c1 = rollComponentKey();
+        const c2 = rollComponentKey();
         state.itemBag.push(c1, c2);
         state.gold += 2;
         pushToast(`🎁 Quái ${formatStage(state.round)} rớt 2 mảnh + 2🪙!`, 'star');
@@ -1002,12 +1156,13 @@ function advanceToNextRound() {
   const interest = Math.min(5, Math.floor(state.gold / 10));
   const streakBonus = Math.abs(state.streak) >= 4 ? 2 : Math.abs(state.streak) >= 2 ? 1 : 0;
   const doanhNhanBonus = pTraits.doanh_nhan >= 7 ? 6 : pTraits.doanh_nhan >= 4 ? 3 : pTraits.doanh_nhan >= 2 ? 1 : 0;
-  state.gold += 4 + interest + streakBonus + doanhNhanBonus;
+  const augGoldBonus = (state.augments.includes('g_econ_interest') ? 3 : 0) + (state.augments.includes('p_golden_egg') ? 4 : 0);
+  state.gold += 4 + interest + streakBonus + doanhNhanBonus + augGoldBonus;
 
   if (state.level < 10) {
     let xpGain = 2;
-    if (state.augments.includes('g_xp_rush')) xpGain += 2;
-    if (state.augments.includes('p_xp_king')) xpGain += 4;
+    if (state.augments.includes('g_xp_rush')) xpGain += 4;
+    if (state.augments.includes('p_xp_king')) xpGain += 6;
     state.xp += xpGain;
     while (state.level < 10 && state.xp >= XP_TO_LEVEL[state.level]) {
       state.xp -= XP_TO_LEVEL[state.level];
@@ -1075,11 +1230,13 @@ function renderAugmentModal() {
     const card = document.createElement('div');
     card.className = `aug-card ${augCurrentTier}`;
     card.innerHTML = `
-      <div style="font-size:34px">${aug.icon}</div>
-      <div style="font-weight:800;font-size:15px">${aug.name}</div>
-      <div style="font-size:12px;color:#cbd5e1;line-height:1.4;flex:1">${aug.desc}</div>
-      <button class="hud-btn aug-reroll-btn" ${augRerollUsed[idx] ? 'disabled' : ''} style="width:100%;padding:5px;font-size:11px;margin-top:4px;">
-        ${augRerollUsed[idx] ? 'Đã đổi' : '🔄 Đổi lõi (1 lần)'}
+      <div class="aug-shimmer"></div>
+      <div class="aug-cat-pill ${augCurrentTier}">${aug.tag || 'NÂNG CẤP'}</div>
+      <div class="aug-icon-orb ${augCurrentTier}">${aug.icon}</div>
+      <div class="aug-card-name">${aug.name}</div>
+      <div class="aug-card-desc">${aug.desc}</div>
+      <button class="aug-reroll-btn" ${augRerollUsed[idx] ? 'disabled' : ''}>
+        ${augRerollUsed[idx] ? 'Đã đổi' : '🔄 Đổi lõi'}
       </button>
     `;
     card.onclick = (e) => {
@@ -1119,27 +1276,35 @@ function grantAugmentXp(amount) {
 function applyAugment(aug) {
   state.augments.push(aug.id);
   AudioSFX.starUp();
-  if (aug.id === 's_gold') state.gold += 6;
+  if (aug.id === 's_gold') state.gold += 10;
+  if (aug.id === 's_reroll_pack') state.gold += 10;
   if (aug.id === 's_items') { state.itemBag.push('giapluoi', 'nuocmat', 'gang_thao_do'); }
   if (aug.id === 's_component') {
-    const c1 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
-    const c2 = COMPONENT_KEYS[Math.floor(Math.random() * COMPONENT_KEYS.length)];
+    const c1 = rollComponentKey();
+    const c2 = rollComponentKey();
     state.itemBag.push(c1, c2);
-    state.gold += 3;
-  }
-  if (aug.id === 'g_rich') state.gold += 12;
-  if (aug.id === 'g_xp_rush') grantAugmentXp(16);
-  if (aug.id === 'g_cyber_pack') {
     state.gold += 4;
-    state.itemBag.push('daimau');
+  }
+  if (aug.id === 'g_rich') state.gold += 18;
+  if (aug.id === 'g_econ_interest') state.gold += 14;
+  if (aug.id === 'g_cyber_emblem') {
+    state.gold += 12;
+    if (typeof EMBLEM_KEYS !== 'undefined') {
+      state.itemBag.push(EMBLEM_KEYS[Math.floor(Math.random() * EMBLEM_KEYS.length)]);
+    }
+  }
+  if (aug.id === 'g_xp_rush') grantAugmentXp(24);
+  if (aug.id === 'g_cyber_pack') {
+    state.gold += 6;
+    state.itemBag.push('giap_mau');
     const emptyIdx = state.bench.findIndex(x => x === null);
     if (emptyIdx !== -1) {
-      state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: 'cyber_hung', stars: 1, items: [] };
+      state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: 'cyber_hung', stars: 2, items: [] };
       checkStarUp('cyber_hung');
     }
   }
   if (aug.id === 'g_duoc') {
-    state.gold += 4;
+    state.gold += 10;
     const emptyIdx = state.bench.findIndex(x => x === null);
     if (emptyIdx !== -1) {
       state.bench[emptyIdx] = { uid: 'u' + uidCounter++, defId: 'duoc_tha_thinh', stars: 2, items: [] };
@@ -1153,10 +1318,19 @@ function applyAugment(aug) {
       checkStarUp('hung_ngu');
     }
   }
-  if (aug.id === 'p_crown') state.itemBag.push('an_wibu');
-  if (aug.id === 'p_slot') { state.bonusSlots += 1; state.gold += 12; }
-  if (aug.id === 'p_items') { state.itemBag.push('vo_cuc', 'mu_phu_thuy'); state.gold += 8; }
-  if (aug.id === 'p_xp_king') { state.gold += 10; grantAugmentXp(28); }
+  if (aug.id === 'p_crown') { state.itemBag.push('an_wibu'); state.gold += 10; }
+  if (aug.id === 'p_slot') { state.bonusSlots += 1; state.gold += 22; }
+  if (aug.id === 'p_items') { state.itemBag.push('vo_cuc', 'mu_phu_thuy', 'giap_mau'); state.gold += 14; }
+  if (aug.id === 'p_xp_king') { state.gold += 18; grantAugmentXp(48); }
+  if (aug.id === 'p_golden_egg') state.gold += 48;
+  if (aug.id === 'p_god_emblem') {
+    state.gold += 18;
+    state.itemBag.push('gang_thao_do');
+    if (typeof EMBLEM_KEYS !== 'undefined') {
+      state.itemBag.push(EMBLEM_KEYS[Math.floor(Math.random() * EMBLEM_KEYS.length)]);
+      state.itemBag.push(EMBLEM_KEYS[Math.floor(Math.random() * EMBLEM_KEYS.length)]);
+    }
+  }
 }
 
 function showEndModal(victory) {

@@ -103,37 +103,42 @@ class CombatEngine {
     });
 
     // Silver augments
-    if (augs.includes('s_hp')) maxHp += 120;
-    if (augs.includes('s_as')) as *= 1.12;
-    if (augs.includes('s_start_mana')) startMana += 20;
-    if (augs.includes('s_stand')) { ad += activeTraitCount * 7; ap += activeTraitCount * 7; }
-    if (augs.includes('s_team_hp')) { maxHp += activeTraitCount * 55; }
-    if (augs.includes('s_solo') && !unitHasActiveTrait) { maxHp += 220; as *= 1.22; }
+    if (augs.includes('s_hp')) maxHp += 180;
+    if (augs.includes('s_as')) as *= 1.18;
+    if (augs.includes('s_armor')) armor += 32;
+    if (augs.includes('s_reroll_pack') && def.cost <= 2) as *= 1.22;
+    if (augs.includes('s_start_mana')) startMana += 30;
+    if (augs.includes('s_stand')) { ad += activeTraitCount * 10; ap += activeTraitCount * 10; }
+    if (augs.includes('s_team_hp')) { maxHp += activeTraitCount * 80; }
+    if (augs.includes('s_vamp_trait')) { vamp += activeTraitCount * 0.035; }
+    if (augs.includes('s_solo') && !unitHasActiveTrait) { maxHp += 300; as *= 1.30; }
 
-    // Gold augments
-    if (augs.includes('g_rich')) as *= 1.10;
-    if (augs.includes('g_dmg')) { ad += 16; ap += 16; }
-    if (augs.includes('g_shield')) shield += 200;
-    if (augs.includes('g_heal')) vamp += 0.13;
-    if (augs.includes('g_stand')) { ad += activeTraitCount * 14; ap += activeTraitCount * 14; }
-    if (augs.includes('g_fortress')) { maxHp += activeTraitCount * 90; armor += activeTraitCount * 8; }
-    if (augs.includes('g_solo') && !unitHasActiveTrait) { maxHp += 380; as *= 1.38; }
+    // Gold augments (game-defining spikes!)
+    if (augs.includes('g_rich')) as *= 1.20;
+    if (augs.includes('g_dmg')) { ad += 28; ap += 28; }
+    if (augs.includes('g_shield')) shield += 360;
+    if (augs.includes('g_heal')) vamp += 0.20;
+    if (augs.includes('g_titan')) { maxHp += 420; armor += 30; }
+    if (augs.includes('g_stand')) { ad += activeTraitCount * 22; ap += activeTraitCount * 22; }
+    if (augs.includes('g_fortress')) { maxHp += activeTraitCount * 150; armor += activeTraitCount * 14; }
+    if (augs.includes('g_solo') && !unitHasActiveTrait) { maxHp += 550; as *= 1.50; }
 
-    // Prismatic augments
-    if (augs.includes('p_nova')) { as *= 1.28; ap += 28; vamp += 0.14; }
+    // Prismatic augments (match-winning power!)
+    if (augs.includes('p_nova')) { as *= 1.45; ap += 45; vamp += 0.22; }
+    if (augs.includes('p_triple_stat')) { maxHp += 520; ad += 42; ap += 42; armor += 36; }
     if (augs.includes('p_stand')) {
-      ad += activeTraitCount * 24;
-      ap += activeTraitCount * 24;
-      as *= (1 + activeTraitCount * 0.08);
+      ad += activeTraitCount * 36;
+      ap += activeTraitCount * 36;
+      as *= (1 + activeTraitCount * 0.12);
     }
     if (augs.includes('p_omni_trait')) {
-      maxHp += activeTraitCount * 140;
-      armor += activeTraitCount * 14;
-      vamp += activeTraitCount * 0.03;
+      maxHp += activeTraitCount * 240;
+      armor += activeTraitCount * 22;
+      vamp += activeTraitCount * 0.05;
     }
-    if (augs.includes('p_solo') && !unitHasActiveTrait) { maxHp += 650; as *= 1.60; ad += 35; }
-    if (augs.includes('p_crit')) { crit += 0.35; ad += 22; }
-    if (augs.includes('p_mana_storm')) { startMana += 45; bonusMana += 8; }
+    if (augs.includes('p_solo') && !unitHasActiveTrait) { maxHp += 950; as *= 1.80; ad += 60; }
+    if (augs.includes('p_crit')) { crit += 0.50; ad += 45; }
+    if (augs.includes('p_mana_storm')) { startMana += 65; bonusMana += 14; }
 
     // Passives on spawn
     if (def.passive === 'duoc_dodge_15') dodge += 0.15;
@@ -667,14 +672,149 @@ class CombatEngine {
     }
   }
 
+  castFiveStarGodUlt(ent) {
+    const id = ent.def.id;
+    const color = ent.def.color || '#a855f7';
+    const accent = ent.def.accent || '#fde047';
+    const enemies = this.entities.filter(e => e.alive && e.team !== ent.team);
+    const allies = this.entities.filter(e => e.alive && e.team === ent.team);
+
+    this.triggerShake(0.58, 13);
+    if (window.AudioSFX) {
+      AudioSFX.slam();
+      AudioSFX.laser();
+    }
+    if (window.triggerJuice) window.triggerJuice(ent.x, ent.y, accent, 34, 12, true);
+    this.addFloat(ent.x, ent.y - 46, `👑 ${ent.def.skillName.toUpperCase()}!`, accent);
+
+    if (id === 'duoc_gemini') {
+      // 1. BLACK HOLE VORTEX: pulls ALL enemies into the arena center, then detonates emerald supernova + heal zone!
+      const cx = 480, cy = 260;
+      this.addEffect('ring', cx, cy, 240, '#34d399', 0.8);
+      this.addEffect('ring', cx, cy, 120, '#6ee7b7', 0.65);
+      this.zones.push({ kind: 'heal', team: ent.team, owner: ent, x: cx, y: cy, radius: 220, power: 260, life: 5.5, tickTimer: 0.1 });
+      for (const e of enemies) {
+        e.jumpStartX = e.x; e.jumpStartY = e.y;
+        e.jumpEndX = cx + (Math.random() - 0.5) * 44;
+        e.jumpEndY = cy + (Math.random() - 0.5) * 34;
+        e.jumpDuration = 0.38; e.jumpTimer = 0.38;
+        this.beams.push({ x1: e.x, y1: e.y, x2: cx, y2: cy, color: '#34d399', width: 10, life: 0.48, maxLife: 0.48 });
+        e.stunTimer = Math.max(e.stunTimer, 2.8);
+        e.shield = 0;
+        this.dealDamage(ent, e, 8500, 'true', true);
+        this.addFloat(cx, cy - 26, '🌀 HỐ ĐEN 8500!', '#6ee7b7');
+      }
+      for (const a of allies) { a.hp = a.maxHp; a.shield += 1000; }
+    } else if (id === 'dung_thang_lam') {
+      // 2. IMMORTAL EMPEROR: turns ALL allies INVULNERABLE 4s + rains golden heartbreak meteors!
+      for (const a of allies) {
+        a.invulnTimer = Math.max(a.invulnTimer, 4.0);
+        a.hp = a.maxHp;
+        a.shield += 1600;
+        this.addEffect('ring', a.x, a.y, 58, '#fde047', 0.65);
+        this.addFloat(a.x, a.y - 34, '👑 BẤT TỬ 4s!', '#fde047');
+      }
+      this.addEffect('ring', ent.x, ent.y, 280, '#fbbf24', 0.72);
+      for (const e of enemies) {
+        this.beams.push({ x1: e.x, y1: 10, x2: e.x, y2: e.y, color: '#fde047', width: 28, life: 0.55, maxLife: 0.55 });
+        this.addEffect('ring', e.x, e.y, 92, '#f59e0b', 0.5);
+        e.shield = 0;
+        this.dealDamage(ent, e, 7500, 'true', true);
+        this.addFloat(e.x, e.y - 28, '☄️ 7500!', '#fde047');
+      }
+    } else if (id === 'anime_12') {
+      // 3. MALEVOLENT SHRINE: 16 criss-crossing crimson slash lines engulfing the arena!
+      this.addEffect('ring', 480, 260, 290, '#e11d48', 0.75);
+      for (let i = 0; i < 16; i++) {
+        const y1 = 40 + (i * 28) % 440;
+        const y2 = 460 - y1;
+        this.beams.push({ x1: 180, y1, x2: 780, y2, color: i % 2 === 0 ? '#f43f5e' : '#0f172a', width: i % 2 === 0 ? 11 : 6, life: 0.48, maxLife: 0.48 });
+      }
+      for (const e of enemies) {
+        e.shield = 0;
+        if (e.hp / e.maxHp <= 0.65) {
+          this.dealDamage(ent, e, 9999, 'true', true);
+          this.addFloat(e.x, e.y - 30, '🩸 TRẢM TỬ!', '#fb7185');
+        } else {
+          this.dealDamage(ent, e, 9000, 'true', true);
+          this.addFloat(e.x, e.y - 30, '⚔️ 9000!', '#fda4af');
+        }
+      }
+    } else if (id === 'khac_3') {
+      // 4. SOLAR FLARE SAIYAN: giant blazing beam + 3 burning lava zones across enemy side!
+      const targets = enemies.slice(0, 3);
+      targets.forEach(t => {
+        this.zones.push({ kind: 'poison', team: ent.team, owner: ent, x: t.x, y: t.y, radius: 130, power: 600, life: 4.5, tickTimer: 0.1 });
+        this.addEffect('ring', t.x, t.y, 130, '#f97316', 0.6);
+      });
+      this.beams.push({ x1: ent.x, y1: ent.y, x2: 480, y2: ent.team === 'player' ? 40 : 480, color: '#fb923c', width: 58, life: 0.65, maxLife: 0.65 });
+      this.beams.push({ x1: ent.x, y1: ent.y, x2: 480, y2: ent.team === 'player' ? 40 : 480, color: '#fef08a', width: 26, life: 0.65, maxLife: 0.65 });
+      for (const e of enemies) {
+        e.burnTimer = 5; e.burnDmg = 1200;
+        e.shield = 0;
+        this.dealDamage(ent, e, 8000, 'true', true);
+        this.addFloat(e.x, e.y - 28, '🔥 8000!', '#fef08a');
+      }
+    } else if (id === 'unlock_wibu') {
+      // 5. ISEKAI STAGE: pink charm freeze + rainbow Waifu rain + +50% AS & +2000 shield to allies!
+      for (const a of allies) {
+        a.hp = a.maxHp; a.shield += 2000; a.as = Math.min(4.0, a.as * 1.5);
+        this.addEffect('ring', a.x, a.y, 52, '#f472b6', 0.5);
+      }
+      const rainbow = ['#f472b6', '#c084fc', '#38bdf8', '#fde047'];
+      enemies.forEach((e, idx) => {
+        const col = rainbow[idx % rainbow.length];
+        this.beams.push({ x1: 480, y1: 15, x2: e.x, y2: e.y, color: col, width: 22, life: 0.6, maxLife: 0.6 });
+        this.addEffect('ring', e.x, e.y, 78, col, 0.45);
+        e.stunTimer = Math.max(e.stunTimer, 3.0);
+        e.shield = 0;
+        this.dealDamage(ent, e, 8500, 'true', true);
+        this.addFloat(e.x, e.y - 30, '💖 MÊ HOẶC 8500!', col);
+      });
+    } else if (id === 'ky_de_vuong') {
+      // 6. IMPERIAL KNOCKUP: launches EVERY enemy sky-high, then slams golden shockwaves!
+      this.addEffect('ring', ent.x, ent.y, 270, '#fde047', 0.72);
+      for (const e of enemies) {
+        e.jumpStartX = e.x; e.jumpStartY = e.y;
+        e.jumpEndX = e.x; e.jumpEndY = e.y;
+        e.jumpDuration = 0.75; e.jumpTimer = 0.75;
+        e.stunTimer = Math.max(e.stunTimer, 2.8);
+        e.shield = 0;
+        this.addEffect('ring', e.x, e.y, 90, '#eab308', 0.55);
+        this.dealDamage(ent, e, 8800, 'true', true);
+        this.addFloat(e.x, e.y - 34, '👟 TRẤN ÁP 8800!', '#fde047');
+      }
+      for (const a of allies) { a.hp = a.maxHp; a.shield += 1200; }
+    } else {
+      // 7. CYBER DUC (Zero-Day Cross Grid) + default fallback: giant cyan-violet CROSS laser grid!
+      this.beams.push({ x1: 160, y1: 260, x2: 800, y2: 260, color: '#22d3ee', width: 34, life: 0.62, maxLife: 0.62 });
+      this.beams.push({ x1: 480, y1: 15, x2: 480, y2: 505, color: '#a855f7', width: 34, life: 0.62, maxLife: 0.62 });
+      this.beams.push({ x1: 160, y1: 260, x2: 800, y2: 260, color: '#fff', width: 12, life: 0.62, maxLife: 0.62 });
+      this.beams.push({ x1: 480, y1: 15, x2: 480, y2: 505, color: '#fff', width: 12, life: 0.62, maxLife: 0.62 });
+      this.addEffect('ring', 480, 260, 230, '#22d3ee', 0.65);
+      for (const e of enemies) {
+        e.silenceTimer = Math.max(e.silenceTimer, 3.0);
+        e.stunTimer = Math.max(e.stunTimer, 2.5);
+        e.shield = 0;
+        this.dealDamage(ent, e, 9200, 'true', true);
+        this.addFloat(e.x, e.y - 30, '✝️ ZERO-DAY 9200!', '#22d3ee');
+      }
+      for (const a of allies) { a.hp = a.maxHp; a.shield += 1500; }
+    }
+  }
+
   castSkill(ent, target) {
     ent.mana = 0;
     ent.scaleAnim = 1.3;
 
-    // Trigger dramatic 5-Gold 3-Star Cutscene!
-    if (ent.def.cost === 5 && ent.stars === 3 && !ent.cutscenePlayed && typeof window.playCutscene === 'function') {
-      ent.cutscenePlayed = true;
-      window.playCutscene(ent.def);
+    // Trigger dramatic 5-Gold 3-Star Cutscene + Catastrophic Board-Wiping God Ultimate!
+    if (ent.def.cost === 5 && ent.stars === 3) {
+      if (!ent.cutscenePlayed && typeof window.playCutscene === 'function') {
+        ent.cutscenePlayed = true;
+        window.playCutscene(ent.def);
+      }
+      this.castFiveStarGodUlt(ent);
+      return;
     }
 
     const power = ent.def.skillPower[ent.stars - 1] * (ent.ap / 100);
@@ -1006,6 +1146,26 @@ class CombatEngine {
     target.hitFlash = 1;
     if (attacker) attacker.damageDealt += dmg;
     this.addFloat(target.x + (Math.random() * 16 - 8), target.y - 18, (isCrit ? '💥' : '') + dmg, isCrit ? '#fbbf24' : '#ffffff');
+
+    // Augment Execute check (s_execute: 12%, g_execute: 22%)
+    if (attacker && target.hp > 0 && target.alive) {
+      const aAugs = attacker.team === 'player' ? this.playerAugments : this.enemyAugments;
+      const execPct = aAugs.includes('g_execute') ? 0.22 : aAugs.includes('s_execute') ? 0.12 : 0;
+      if (execPct > 0 && (target.hp / target.maxHp) <= execPct) {
+        target.hp = 0;
+        this.addFloat(target.x, target.y - 34, '💀 KẾT LIỄU!', '#fb7185');
+      }
+    }
+
+    // Prismatic Immortal Augment check (first time < 25% HP -> +1200 shield & 2.6s invuln!)
+    const tAugs = target.team === 'player' ? this.playerAugments : this.enemyAugments;
+    if (target.hp > 0 && target.alive && !target.immortalAugUsed && tAugs.includes('p_immortal') && (target.hp / target.maxHp) < 0.25) {
+      target.immortalAugUsed = true;
+      target.shield += 1200;
+      target.invulnTimer = Math.max(target.invulnTimer, 2.6);
+      this.addFloat(target.x, target.y - 36, '🪽 BẤT TỬ +1200!', '#fde047');
+      this.addEffect('ring', target.x, target.y, 58, '#fde047', 0.45);
+    }
 
     if (target.hp <= 0) {
       // Ky Yeu Last Stand!
