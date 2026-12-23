@@ -372,7 +372,9 @@ function buyChampion(shopIdx) {
 
   // Check if buying completes a 3-of-a-kind even if bench is full
   const emptyBenchIdx = state.bench.findIndex(x => x === null);
-  const canAutoMerge = countCopies(def.id, 1) >= 2;
+  const inFight = state.phase === 'combat' || state.phase === 'waiting_round';
+  const benchCopies1 = state.bench.filter(u => u && u.defId === def.id && u.stars === 1).length;
+  const canAutoMerge = inFight ? (benchCopies1 >= 2) : (countCopies(def.id, 1) >= 2);
   if (emptyBenchIdx === -1 && !canAutoMerge) return;
 
   state.gold -= def.cost;
@@ -425,16 +427,21 @@ function checkAllStarUps() {
 
 function checkStarUp(defId) {
   dedupeUnits();
+  const inFight = state.phase === 'combat' || state.phase === 'waiting_round';
   for (let s = 1; s <= 2; s++) {
     while (true) {
       const seenUid = new Set();
       const matches = [];
-      state.board.forEach(u => {
-        if (u && u.defId === defId && u.stars === s && !seenUid.has(u.uid)) {
-          seenUid.add(u.uid);
-          matches.push({ zone: 'board', u });
-        }
-      });
+      // During combat, NEVER remove/merge a unit currently fighting on the board!
+      // Only merge 3 copies on the bench; board+bench merges happen automatically once combat ends!
+      if (!inFight) {
+        state.board.forEach(u => {
+          if (u && u.defId === defId && u.stars === s && !seenUid.has(u.uid)) {
+            seenUid.add(u.uid);
+            matches.push({ zone: 'board', u });
+          }
+        });
+      }
       state.bench.forEach((u, idx) => {
         if (u && u.defId === defId && u.stars === s && !seenUid.has(u.uid)) {
           seenUid.add(u.uid);
@@ -1802,16 +1809,28 @@ function renderShop() {
   container.innerHTML = '';
   state.shop.forEach((item, idx) => {
     const def = CHAMPIONS.find(c => c.id === item.defId);
-    const owned = countCopies(def.id, 1) + countCopies(def.id, 2) * 3;
+    const c1 = countCopies(def.id, 1);
+    const c2 = countCopies(def.id, 2);
+    const will3 = !item.bought && c1 >= 2 && c2 >= 2;
+    const will2 = !item.bought && !will3 && c1 >= 2;
+    const isPair = !item.bought && !will3 && !will2 && (c1 + c2 * 3) >= 1;
     const card = document.createElement('div');
-    card.className = 'shop-card' + (item.bought ? ' bought' : '') + (owned >= 1 && !item.bought ? ' pair-glow' : '');
+    card.className = 'shop-card'
+      + (item.bought ? ' bought' : '')
+      + (will3 ? ' will-star3' : will2 ? ' will-star2' : isPair ? ' pair-glow' : '');
     card.dataset.cost = def.cost;
     const bgStyle = def.sprite
       ? `background-image: url('${def.sprite}'); background-position: ${def.artPos || 'center 30%'};`
       : `background: linear-gradient(135deg, ${def.color}, #0f172a);`;
+    const upBadge = will3
+      ? `<div class="star-up-badge gold">★★★ LÊN 3★!</div>`
+      : will2
+        ? `<div class="star-up-badge silver">★★ LÊN 2★!</div>`
+        : '';
     card.innerHTML = `
       <div class="shop-card-bg" style="${bgStyle}"></div>
       <div class="shop-card-overlay"></div>
+      ${upBadge}
       <div class="shop-card-content">
         <div class="card-traits-overlay">
           ${def.traits.map(t => `<span class="trait-chip">${TRAITS[t].icon} ${TRAITS[t].name}</span>`).join('')}
