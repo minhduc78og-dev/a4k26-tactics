@@ -47,33 +47,7 @@ class CombatEngine {
       }
     });
 
-    // Trigger Backline Jumpers (Yakuza, Sát Thủ Áo Vest, Itachi) at combat start!
-    this.entities.forEach(ent => {
-      if (ent.def.backlineJump) {
-        const enemies = this.entities.filter(e => e.team !== ent.team);
-        if (enemies.length > 0) {
-          // Pick farthest enemy (backline carry!)
-          enemies.sort((a, b) => Math.hypot(b.x - ent.x, b.y - ent.y) - Math.hypot(a.x - ent.x, a.y - ent.y));
-          const target = enemies[0];
-          const offsetY = ent.team === 'player' ? -36 : 36;
-          ent.jumpStartX = ent.x;
-          ent.jumpStartY = ent.y;
-          ent.jumpEndX = target.x + (Math.random() - 0.5) * 28;
-          ent.jumpEndY = Math.max(55, Math.min(465, target.y + offsetY));
-          ent.jumpTimer = 0.55;
-          ent.jumpDuration = 0.55;
-          ent.jumpHeight = 0;
-          if (ent.def.traits && ent.def.traits.includes('sat_thu') && window.triggerShadowBlink) {
-            window.triggerShadowBlink(ent.jumpStartX, ent.jumpStartY, ent.jumpEndX, ent.jumpEndY);
-            this.addFloat(ent.x, ent.y - 28, '🟣 BÓNG TÍM!', '#c084fc');
-            AudioSFX.teleport();
-          } else {
-            this.addFloat(ent.x, ent.y - 28, '🗡️ NHẢY!', '#e2e8f0');
-            AudioSFX.jump();
-          }
-        }
-      }
-    });
+    // Assassins no longer jump immediately at combat start — they blink into the backline when casting their FULL-MANA skill!
   }
 
   createEntity(unit, team, traits, gold) {
@@ -630,6 +604,25 @@ class CombatEngine {
 
     const power = ent.def.skillPower[ent.stars - 1] * (ent.ap / 100);
     const type = ent.def.skillType;
+
+    // Assassin Shadow Blink Skill: When full mana hits, blink behind the farthest enemy carry with a purple shadow!
+    if (ent.def.backlineJump) {
+      const enemies = this.entities.filter(e => e.alive && e.team !== ent.team);
+      if (enemies.length > 0) {
+        enemies.sort((a, b) => Math.hypot(b.x - ent.x, b.y - ent.y) - Math.hypot(a.x - ent.x, a.y - ent.y));
+        const backTarget = enemies[0];
+        const oldX = ent.x, oldY = ent.y;
+        const offsetY = ent.team === 'player' ? -34 : 34;
+        ent.x = Math.max(200, Math.min(760, backTarget.x + (Math.random() - 0.5) * 24));
+        ent.y = Math.max(60, Math.min(460, backTarget.y + offsetY));
+        target = backTarget;
+        ent.tauntTarget = null;
+        if (window.triggerShadowBlink) window.triggerShadowBlink(oldX, oldY, ent.x, ent.y);
+        this.addFloat(ent.x, ent.y - 30, '🟣 LƯỚT BÓNG!', '#c084fc');
+        AudioSFX.teleport();
+      }
+    }
+
     this.addFloat(ent.x, ent.y - 34, ent.def.skillName.toUpperCase() + '!', '#fde047');
 
     // Distinct pleasant SFX per skill type

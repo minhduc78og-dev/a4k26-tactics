@@ -495,7 +495,7 @@ const CHAMPIONS = [
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     backlineJump: true,
     skillName: 'Nhất Kiếm Xăm Trổ',
-    skillDesc: 'Nội tại: Đầu trận nhảy thẳng ra hàng sau địch! Kỹ năng: Chém (210/320/520) ST vật lý & +35% Tốc đánh.',
+    skillDesc: 'Đầy mana: Lướt bóng tím ra sau hàng sau địch, chém (210/320/520) ST vật lý & +35% Tốc đánh!',
     skillType: 'strike_buff',
     skillPower: [210, 320, 520]
   },
@@ -511,7 +511,7 @@ const CHAMPIONS = [
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     backlineJump: true,
     skillName: 'Ám Sát Cổng Làng',
-    skillDesc: 'Nội tại: Đầu trận nhảy thẳng ra hàng sau địch! Kỹ năng: Đâm chí mạng gây (220/340/560) ST!',
+    skillDesc: 'Đầy mana: Lướt bóng tím ra sau hàng sau địch & đâm chí mạng gây (220/340/560) ST!',
     skillType: 'nuke_single',
     skillPower: [220, 340, 560]
   },
@@ -572,7 +572,7 @@ const CHAMPIONS = [
     starUpQuote: 'Giờ đã biết lớn biết khôn',
     backlineJump: true,
     skillName: 'Ảo Thuật Tsukuyomi',
-    skillDesc: 'Nội tại: Đầu trận nhảy ra hàng sau địch! Kỹ năng: Gây (250/390/650) ST phép chí mạng & Choáng 1.1s.',
+    skillDesc: 'Đầy mana: Lướt bóng tím ra sau hàng sau địch, gây (250/390/650) ST phép chí mạng & Choáng 1.1s!',
     skillType: 'aoe_stun',
     skillPower: [250, 390, 650]
   },
