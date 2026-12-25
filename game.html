@@ -6,6 +6,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="A4K26 Tactics" />
+  <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#0b0f19" />
   <title>A4K26 Tactics — Auto-Battler</title>
   <link rel="manifest" href="manifest.json" />
@@ -14,7 +16,7 @@
   <link rel="preload" as="image" href="assets/arena_bg.jpg" />
   <link rel="icon" href="assets/chibi_game_avatar.jpg" />
   <link rel="apple-touch-icon" href="assets/chibi_game_avatar.jpg" />
-  <link rel="stylesheet" href="style.css?v=pro26" />
+  <link rel="stylesheet" href="style.css?v=pro27" />
 </head>
 <body>
   <!-- REAL GAME-ENGINE BOOT PRELOADER (shows immediately at 0ms until all assets finish!) -->
@@ -186,7 +188,7 @@
         <h2 style="margin:0;font-size:19px;">📲 Tải A4K26 Tactics về điện thoại</h2>
         <button id="btn-close-install" type="button" class="insp-close-btn">✕</button>
       </div>
-      <p style="font-size:12.5px;color:#cbd5e1;margin:2px 0;">
+      <p id="install-ios-note" style="font-size:12.5px;color:#cbd5e1;margin:2px 0;">
         Cài đặt <strong>miễn phí 100%</strong>, mở toàn màn hình mất thanh địa chỉ, có icon Chibi ngoài màn hình chính như app thật!
       </p>
       <button id="btn-install-native" type="button" class="fight-btn hidden" style="width:100%;">
@@ -481,13 +483,23 @@
     </div>
   </div>
 
+  <!-- PORTRAIT ROTATE HINT (Mobile phones held vertically) -->
+  <div id="rotate-hint" class="rotate-hint hidden">
+    <div class="rotate-hint-box">
+      <div class="rotate-icon">📱↻</div>
+      <strong>Xoay ngang điện thoại!</strong>
+      <p>Chơi <b>A4K26 Tactics</b> ở chế độ nằm ngang để thấy trọn bàn cờ TFT rộng nhất.</p>
+      <button id="btn-dismiss-rotate" type="button" class="hud-btn" style="padding:7px 18px;">Bỏ qua</button>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="src/net.js?v=pro26"></script>
-  <script src="src/data.js?v=pro26"></script>
-  <script src="src/audio.js?v=pro26"></script>
-  <script src="src/combat.js?v=pro26"></script>
-  <script src="src/main.js?v=pro26"></script>
+  <script src="src/net.js?v=pro27"></script>
+  <script src="src/data.js?v=pro27"></script>
+  <script src="src/audio.js?v=pro27"></script>
+  <script src="src/combat.js?v=pro27"></script>
+  <script src="src/main.js?v=pro27"></script>
   <script>
     (function () {
       // TFT Lobby quick bindings: Profile popover, Nav buttons, Play button, Fullscreen, PWA Install (Android + iOS)
@@ -550,11 +562,30 @@
   <script>
     (function () {
       const fsBtn = document.getElementById('btn-fullscreen');
-      if (!fsBtn) return;
-      fsBtn.addEventListener('click', async () => {
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches;
+      if (isIOS && fsBtn) {
+        fsBtn.title = isStandalone ? 'Đang chạy toàn màn hình' : 'Hướng dẫn Full màn hình iPhone';
+      }
+      if (isStandalone) {
+        document.body.classList.add('is-pwa-standalone');
+        const installBtn = document.getElementById('btn-install-app');
+        if (installBtn) installBtn.classList.add('hidden');
+      }
+      fsBtn?.addEventListener('click', async () => {
+        const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+        // iPhone Safari does NOT support Fullscreen API -> show Add-to-Home-Screen guide so user gets TRUE barless fullscreen!
+        if (!req || (isIOS && !isStandalone)) {
+          const note = document.getElementById('install-ios-note');
+          if (note && isIOS) {
+            note.innerHTML = '🍎 <strong>Trên iPhone</strong>, Safari khóa API toàn màn hình. Để mở <strong>FULL 100% mất thanh địa chỉ</strong> như app thật: bấm nút <b>Chia sẻ (⬆️)</b> → <b>Thêm vào MH chính</b> rồi mở từ icon ngoài màn hình!';
+          }
+          document.getElementById('install-app-modal')?.classList.remove('hidden');
+          return;
+        }
         try {
-          if (!document.fullscreenElement) {
-            await (document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.());
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            await req.call(document.documentElement);
             if (screen.orientation && screen.orientation.lock) {
               await screen.orientation.lock('landscape').catch(() => {});
             }
@@ -564,7 +595,7 @@
             fsBtn.textContent = '⛶';
           }
         } catch (e) {
-          console.warn('Fullscreen unavailable:', e);
+          document.getElementById('install-app-modal')?.classList.remove('hidden');
         }
       });
     })();
@@ -593,7 +624,18 @@
           hud.classList.add('shop-closed');
           toggleBtn.textContent = '🛒 Mở Shop';
         }
+        // Show gentle rotate-to-landscape hint on portrait phones (not dismissed)
+        const rot = document.getElementById('rotate-hint');
+        const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+        const portraitPhone = touch && window.innerHeight > window.innerWidth && window.innerWidth <= 680;
+        if (rot && !rot.dataset.dismissed) {
+          rot.classList.toggle('hidden', !portraitPhone);
+        }
       }
+      document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
+        const rot = document.getElementById('rotate-hint');
+        if (rot) { rot.dataset.dismissed = '1'; rot.classList.add('hidden'); }
+      });
       syncMobileClass();
       window.addEventListener('resize', syncMobileClass);
       window.addEventListener('orientationchange', () => setTimeout(syncMobileClass, 150));
@@ -605,12 +647,6 @@
         }
       });
     })();
-  </script>
-  <script>
-    document.getElementById('btn-close-insp')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      document.getElementById('inspector-card')?.classList.add('hidden');
-    });
   </script>
 </body>
 </html>
