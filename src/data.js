@@ -241,8 +241,8 @@ const CHAMPIONS = [
   },
   {
     id: 'hung_ky_yeu',
-    name: 'Quá Dị',
-    short: 'Quá Dị',
+    name: 'Trùm Vest Đen',
+    short: 'Trùm Vest',
     cost: 2,
     traits: ['ho_phap', 'ky_yeu', 'doanh_nhan'],
     role: 'Hộ Pháp Khiêu Khích',
@@ -517,8 +517,8 @@ const CHAMPIONS = [
   },
   {
     id: 'anime_4',
-    name: 'Sát Thủ Áo Vest',
-    short: 'Vest Ngầu',
+    name: 'Quái Dị',
+    short: 'Quái Dị',
     cost: 2,
     traits: ['bao_thu', 'sat_thu'],
     role: 'Sát Thủ Nhảy Hàng Sau',
